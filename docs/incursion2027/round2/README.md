@@ -84,7 +84,7 @@ docs/incursion2027/round2/
     ├── runtime_verification/   18 JSON captures + README (seeded + final state)
     ├── test_results/           vitest 69/69 · tsc 0 · eslint 0 errors/15 warnings · backend 44 passed (7 files); 1 file timed out (disclosed) · TEST_SUMMARY.md
     ├── benchmark_results/      copies of dated v3 raw evidence + README map
-    ├── security_checks/        round2 secret scan (PASS, 890 files, 0 findings) · git status capture · README
+    ├── security_checks/        round2 secret scan (PASS, 918 files, 0 findings) · git status capture · README
     └── recording_logs/         console logs (all takes incl. failed retakes), beats, runner log, edit log, video_verification.json, build_scripts/
 ```
 

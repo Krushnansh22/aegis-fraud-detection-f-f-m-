@@ -27,7 +27,7 @@ Note: pytest was invoked with `-p no:cacheprovider` and per-test `--timeout` gua
 
 | Check | Command | Result | Log |
 | :--- | :--- | :--- | :--- |
-| Secret scan | `python scripts/secret_scan_v3.py docs/incursion2027/round2/evidence/security_checks/round2_secret_scan.json` | **PASS — 890 files scanned, 0 findings** | `../security_checks/round2_secret_scan.json` |
+| Secret scan | `python scripts/secret_scan_v3.py docs/incursion2027/round2/evidence/security_checks/round2_secret_scan.json` | **PASS — 918 files scanned, 0 findings** | `../security_checks/round2_secret_scan.json` |
 
 ## Not run in Round 2
 

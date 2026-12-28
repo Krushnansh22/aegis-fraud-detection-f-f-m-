@@ -1,34 +1,43 @@
-== git status ==
+== AEGIS Round 2 - post-push git capture ==
+captured: 2026-12-28 (after PR #5 merged to main)
+repo: https://github.com/rohan1252030019-netizen/aegis-fraud-detection
+local dir: C:\Users\ADMIN\Documents\EDI PROJECT\aegis
+
+== git remote -v ==
+origin	https://github.com/rohan1252030019-netizen/aegis-fraud-detection.git (fetch)
+origin	https://github.com/rohan1252030019-netizen/aegis-fraud-detection.git (push)
+
+== git status --porcelain=v1 -b ==
 ## fix/audit-findings-v1...origin/fix/audit-findings-v1
- M README.md
- M ml/models/threat_memory/threat_patterns.json
+ M docs/incursion2027/round2/evidence/security_checks/round2_secret_scan.json
 ?? --output
-?? .runtime/
-?? docs/incursion2027/
 
-== tracked modifications (diff --stat) ==
-warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
- README.md                                    | 799 +++++++--------------------
- ml/models/threat_memory/threat_patterns.json |  78 +++
- 2 files changed, 275 insertions(+), 602 deletions(-)
-
-== staged ==
-
-== recent commits ==
+== recent commits on origin/main ==
+cd813ae Merge pull request #5 from rohan1252030019-netizen/fix/audit-findings-v1
+dd4c8f6 docs(round2): record GitHub push in Round 2 package and sync deck text
+c6dbc5e Merge pull request #4 from rohan1252030019-netizen/fix/audit-findings-v1
+ee63b82 docs(round2): add INCURSION 2027 Round 2 deliverable package and v3 README
+41360e8 Merge pull request #3 from rohan1252030019-netizen/fix/audit-findings-v1
 00c1c70 feat(web): redesign console with light/dark/system themes and verified workflows
-c16245a feat(v3): complete live streaming, analytics, hardening and release evidence
-296ef8d feat(v3): add Phase 3 Redis online feature store
-b06b33b feat(v3): add Phase 2 TimescaleDB shadow time-series store
-30b4144 docs(v3): close Phase 1b Compose verification and split ML parity CI
 
-== untracked dirs/sizes under docs/incursion2027/round2 ==
-architecture                1.0 MB  files=12
-demo                        0.1 MB  files=12
-evidence                    0.5 MB  files=60
-presentation                2.2 MB  files=2
-screenshots                 5.3 MB  files=28
-video                     136.6 MB  files=20
+== Round 2 tree on origin/main ==
+files in origin/main:docs/incursion2027/round2 = 143
+files in origin/main:docs/incursion2027/round2/video/raw_clips = 0
+final MP4 entry on origin/main: 100644 blob 6fc9763413e0e6cabd739237bc93b491832f98c7 60280739	docs/incursion2027/round2/video/AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4
 
-== check-ignore ==
-.gitignore:60:*.db	.runtime/round2_demo/aegis_demo.db
+== largest files in origin/main:docs/incursion2027/round2 (top 5) ==
+  60280739 bytes  docs/incursion2027/round2/video/AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4
+   2340929 bytes  docs/incursion2027/round2/presentation/AEGIS_INCURSION_2027_R2_UPDATED.pptx
+    368935 bytes  docs/incursion2027/round2/video/cards/99_close.png
+    272608 bytes  docs/incursion2027/round2/screenshots/full_run/17_system_health_pipeline_services.png
+    256241 bytes  docs/incursion2027/round2/screenshots/full_run/13_case_investigation_evidence.png
+
+== git check-ignore -v ==
+.gitignore:98:.runtime/	.runtime/round2_demo/aegis_demo.db
+.gitignore:101:docs/incursion2027/round2/video/raw_clips/	docs/incursion2027/round2/video/raw_clips/raw_overview.webm
 .gitignore:87:*.env.local	apps/web/.env.local
+
+== secret scan (working tree, after push) ==
+status=PASS files_scanned=918 findings=0 generated_at=2026-12-28T18:14:32.414621+00:00
+
+NOTE: the ' M round2_secret_scan.json' line was captured while that file had just been refreshed for this same commit; after the commit the tracked tree is clean. '?? --output' is the pre-existing stray file left untouched (never staged). .runtime/ and video/raw_clips/ are ignored and stay local.
