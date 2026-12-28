@@ -1,0 +1,79 @@
+{
+ "verified_at": "2026-12-28T15:39:37.855919+00:00",
+ "file": "C:\\Users\\ADMIN\\Documents\\EDI PROJECT\\aegis\\docs\\incursion2027\\round2\\video\\AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4",
+ "ffmpeg_version_note": "ffmpeg 9.0.2 (imageio-ffmpeg wheel); ffprobe not available",
+ "ffmpeg_duration_line": "Duration: 00:04:30.00, start: 0.000000, bitrate: 1786 kb/s",
+ "ffmpeg_video_lines": [
+  "Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1920x1080, 1783 kb/s, 30 fps, 30 tbr, 15360 tbn (default)"
+ ],
+ "ffmpeg_audio_lines": [],
+ "full_decode": {
+  "returncode": 0,
+  "stderr": "",
+  "decoded_frames": 8100,
+  "decoded_seconds": 270.0
+ },
+ "mp4": {
+  "file_size_bytes": 60280739,
+  "top_level_boxes": [
+   "ftyp",
+   "moov",
+   "free",
+   "mdat"
+  ],
+  "movie_timescale": 1000,
+  "movie_duration_ticks": 270000,
+  "movie_duration_s": 270.0,
+  "tracks": [
+   {
+    "tkhd_width": 1920.0,
+    "tkhd_height": 1080.0,
+    "handler": "vide",
+    "media_timescale": 15360,
+    "media_duration_ticks": 4147200,
+    "media_duration_s": 270.0,
+    "sample_entry": "avc1",
+    "coded_width": 1920,
+    "coded_height": 1080,
+    "avc_profile_idc": 100,
+    "avc_level_idc": 4.1,
+    "sample_count": 8100,
+    "stts_delta_first": 512,
+    "fps_from_stts": 30.0,
+    "frame_duration_constant": true
+   }
+  ],
+  "video_tracks": [
+   {
+    "tkhd_width": 1920.0,
+    "tkhd_height": 1080.0,
+    "handler": "vide",
+    "media_timescale": 15360,
+    "media_duration_ticks": 4147200,
+    "media_duration_s": 270.0,
+    "sample_entry": "avc1",
+    "coded_width": 1920,
+    "coded_height": 1080,
+    "avc_profile_idc": 100,
+    "avc_level_idc": 4.1,
+    "sample_count": 8100,
+    "stts_delta_first": 512,
+    "fps_from_stts": 30.0,
+    "frame_duration_constant": true
+   }
+  ],
+  "audio_tracks": [],
+  "has_audio_track": false,
+  "summary": {
+   "video_codec_entry": "avc1",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30.0,
+   "frames": 8100,
+   "duration_s": 270.0,
+   "avc_profile_idc": 100,
+   "avc_level_idc": 4.1,
+   "audio_tracks": 0
+  }
+ }
+}

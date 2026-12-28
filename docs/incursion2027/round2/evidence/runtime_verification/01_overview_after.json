@@ -1,0 +1,15 @@
+{
+ "total_accounts": 52,
+ "total_transactions": 113,
+ "high_risk_accounts": 4,
+ "flagged_entities": 11,
+ "active_alerts": 9,
+ "open_cases": 0,
+ "risk_breakdown": {
+  "LOW": 22,
+  "MODERATE": 19,
+  "ELEVATED": 7,
+  "HIGH": 4,
+  "CRITICAL": 0
+ }
+}

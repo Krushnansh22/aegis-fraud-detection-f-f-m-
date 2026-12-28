@@ -2,243 +2,108 @@
   <img src="docs/assets/aegis-logo.png" alt="AEGIS Logo" width="280" />
 </p>
 
-# AEGIS (`v2.0.0`): Enterprise Multi-Layer Financial Fraud & Anti-Mule Intelligence Platform
+# AEGIS `v3.0.0` — Explainable Anti-Mule Fraud Intelligence (INCURSION 2027 · Round 2)
 
-> **AEGIS (`v2.0.0`)**: *An Enterprise Multi-Layer Framework for Explainable Mule-Account and Coordinated Financial Fraud Detection Using Distributed Asynchronous Execution, Graph Correlation, Cryptographically Verifiable Audit Chains, and Scientifically Grounded Multi-Model Baselines.*
-
----
-
-## 🌟 Overview & Enterprise Production Architecture
-
-AEGIS is an enterprise financial fraud detection and anti-money laundering (AML) intelligence platform built to surface complex coordinated money-mule networks, multi-hop structuring rings, and rapid pass-through conduits that evade traditional static rules.
-
-The platform provides dual-mode flexibility:
-1. **Lightweight Local Mode:** Zero-config SQLite database, in-process leased worker threadpool, and local audit verification for analyst laptops.
-2. **Distributed Enterprise Mode:** Celery worker fleet, Redis broker & distributed rate limiting, PostgreSQL 16 primary state store with Alembic migrations, and Ed25519-signed audit chains with external WORM / S3 anchoring.
-
-Every public claim, detector capability, and operational limitation is tracked with mathematical evidence in [`docs/CLAIMS_REGISTER.md`](docs/CLAIMS_REGISTER.md) and [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
-
-> **Research Prototype Disclaimer:** The live ML models (`baf`, `ieee_cis`, `paysim`, `ibm_aml`) are trained on public and synthetic benchmark datasets and have **not** been validated on real production customer or UPI/NEFT rails. PaySim and IBM AML are synthetic benchmarks; PaySim scores are inflated by a simulator artifact (`full_drain_flag`) and must not be interpreted as real-world accuracy.
+> **Status:** working local prototype — **"Conditional Staging Ready — verified local candidate"** (see [`docs/v3/FINAL_RELEASE_READINESS.md`](docs/v3/FINAL_RELEASE_READINESS.md)).
+> **Not** production-ready, **not** banking-grade, **not** deployed, and **not** connected to any bank, UPI/NEFT rail or real customer data. All demo data is **synthetic** (`SYN-` IDs); ML evaluation uses public/synthetic benchmark datasets only.
+>
+> **Round 2 deliverables:** [`docs/incursion2027/round2/`](docs/incursion2027/round2/README.md) — demo video, voice-over scripts, screenshots, architecture diagrams, evidence, judge Q&A, submission answers.
 
 ---
 
-## ⚡ Live ML Scoring Integration (`src/api` + `apps/api` + `apps/web`)
+## 1. Overview
 
-```mermaid
-flowchart LR
-  Web["Next.js Console<br/>apps/web :3000"] -->|HTTP + JWT| Gateway["FastAPI Gateway<br/>apps/api :8000<br/>/api/v1/ml/*"]
-  Gateway -->|httpx + retries + rate limit| ML["Standalone ML Service<br/>src/api :8080<br/>/score, /clusters, /health"]
-  Gateway -->|Persist MlScoredEvent| DB[(SQLite / Postgres)]
-  Gateway -->|Read metrics| CSV["reports/model_comparison.csv"]
-  ML -->|SHAP + Champion Models| Models["models/"]
-  ML -->|Cached Graphs| Cache["cache/"]
+AEGIS is a financial-crime investigation prototype for **mule-account networks and suspicious money trails**. It connects four things that are usually separate tools: a transaction stream with a transactional outbox, a real ML inference service with explanations, a graph / case workbench where an investigation can **abstain and ask a human**, and a tamper-evident audit chain that records what the analyst decided.
+
+In Round 2 the project was exercised end to end on a deterministic synthetic scenario and recorded unedited: a simulator ticks bounded batches → the stock unified-ingestion service writes a `transaction.ingested` outbox event → a local outbox consumer records monitoring evidence and calls the standalone ML service over HTTP → flagged events above the alert threshold raise analyst-review alerts → the analyst creates a case, explores the mule hub graph, runs an investigation, records a decision, and re-verifies the audit chain.
+
+## 2. Round 2 Submission Snapshot (28 Dec 2026)
+
+| Item | Where |
+| :--- | :--- |
+| 4:30 silent demo video (MP4 H.264, 1920×1080, 30 fps, no audio) | [`docs/incursion2027/round2/video/AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4`](docs/incursion2027/round2/video/) |
+| Video verification report + raw clips + captions (SRT) | [`video/VIDEO_RECORDING_VERIFICATION.md`](docs/incursion2027/round2/video/VIDEO_RECORDING_VERIFICATION.md), `video/raw_clips/`, `video/AEGIS_VOICEOVER_TIMESTAMPS.srt` |
+| English voice-over script (596 words) + Hinglish rehearsal | [`06_ENGLISH_VOICEOVER_SCRIPT.md`](docs/incursion2027/round2/06_ENGLISH_VOICEOVER_SCRIPT.md), [`07_HINGLISH_REHEARSAL_SCRIPT.md`](docs/incursion2027/round2/07_HINGLISH_REHEARSAL_SCRIPT.md) |
+| What actually happened in the recording | 36 stream decisions · 6 flagged · 6 continuous-ML alerts · 9 alerts total · 1 case `RESOLVED / TRUE_POSITIVE` · investigation 172 ms · audit chain `VERIFIED` · graph 14 accounts / 16 links — [`evidence/runtime_verification/`](docs/incursion2027/round2/evidence/runtime_verification/) |
+| Screenshots (8 canonical + numbered real-run shots) | [`docs/incursion2027/round2/screenshots/`](docs/incursion2027/round2/screenshots/) |
+| Architecture diagrams (6 PNG + editable HTML/SVG sources) | [`docs/incursion2027/round2/architecture/`](docs/incursion2027/round2/architecture/) |
+| Updated presentation (separate file; Round 1 deck untouched) | [`docs/incursion2027/round2/presentation/`](docs/incursion2027/round2/presentation/) |
+| Full Round 2 document set (14 docs + README) | [`docs/incursion2027/round2/README.md`](docs/incursion2027/round2/README.md) |
+| **Nothing committed or pushed yet** | Round 2 changes are in the local working tree awaiting owner approval — [`12_GITHUB_READINESS_REPORT.md`](docs/incursion2027/round2/12_GITHUB_READINESS_REPORT.md) |
+
+## 3. Problem & Solution
+
+**Problem.** A single transfer looks ordinary; the network behind it does not. Stolen money moves through mule accounts that split, forward, merge and cash out within hours. Investigators need to connect the transaction, the model score, the network evidence and the analyst's decision — and prove afterwards that the record was not altered.
+
+**Solution — one continuous, auditable workflow:**
+
+1. **Ingest** every accepted transaction once, atomically, with an outbox event.
+2. **Score** continuously through a real ML inference service with explanations (SHAP / heuristic fallback).
+3. **Alert** only when the event is flagged *and* crosses the configured alert threshold (default 60 on score×100).
+4. **Trace** connected accounts on the graph page (bounded one-hop explorer).
+5. **Investigate** in the case workbench: 12-stage pipeline, evidence verification, threat memory, fusion that can **ABSTAIN_HUMAN_REVIEW**.
+6. **Decide & audit:** the analyst records the decision; the audit hash chain is re-verifiable from the console.
+
+## 4. Architecture
+
+```
+ Analyst browser (Next.js console :3000)
+        │  REST + JWT
+ FastAPI gateway (:8000, apps/api)
+        ├── Auth / RBAC / Audit (SHA-256 hash chain, optional Ed25519 + anchors)
+        ├── Unified ingestion + transactional outbox (event_outbox, event_processed, event_dead_letter)
+        ├── Simulator runs (bounded ticks) · Upload (baseline CSV)
+        ├── Monitoring evidence + live snapshot + account risk timeline
+        ├── Continuous ML policy → alerts (analyst-review indicators only)
+        └── Case workbench · investigation jobs (Celery in distributed profile, local leased worker fallback)
+        │  httpx (real HTTP)
+ Standalone ML inference service (:8080, src/api/app.py) — /score, /score-batch, /health
+        │
+ Storage: SQLite (lightweight laptop profile)  |  PostgreSQL 16 + Redis + Neo4j + ClickHouse + Kafka (distributed profile, optional)
 ```
 
-### Quick Start (Windows PowerShell)
+- Architecture diagrams (PNG + editable sources): [`docs/incursion2027/round2/architecture/`](docs/incursion2027/round2/architecture/)
+- v3 architecture and event contracts: [`docs/v3/ARCHITECTURE_V3.md`](docs/v3/ARCHITECTURE_V3.md), [`docs/v3/STREAMING_PIPELINE.md`](docs/v3/STREAMING_PIPELINE.md), [`docs/v3/EVENT_CONTRACTS.md`](docs/v3/EVENT_CONTRACTS.md)
 
-One-command launcher (starts ML service `:8080`, FastAPI gateway `:8000`, and Next.js `:3000`):
+## 5. Technology Stack
 
-```powershell
-.\scripts\dev.ps1
-```
-
-Or start each service manually in separate terminals:
-
-```powershell
-# Terminal 1 — Standalone ML Inference Service (port 8080)
-.\.venv\Scripts\python.exe -m uvicorn src.api.app:app --host 127.0.0.1 --port 8080
-
-# Terminal 2 — Gateway API (port 8000; set ENV=dev to seed local dev user)
-cd apps\api
-$env:ENV = "dev"
-python -m alembic upgrade head
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-
-# Terminal 3 — Web Console (port 3000; open http://127.0.0.1:3000 or http://localhost:3000)
-cd apps\web
-npm run dev -- --port 3000
-```
-
-### Key Environment Variables (`.env.example`)
-
-- `ML_SERVICE_URL=http://127.0.0.1:8080`
-- `ML_SERVICE_TIMEOUT_SECONDS=10.0`
-- `ML_SCORE_RATE_LIMIT_PER_MINUTE=60`
-- `ENV=dev` *(dev-only: seeds local test user `investigator@aegis.local` / `AegisLocal#2026` on startup; never created unless `ENV=dev`)*
-
-### Replay Mode & Single-Record Feature Completeness
-
-`POST /api/v1/ml/score` supports two scoring modes:
-- **`mode="replay"` (with `transaction_id`):** Looks up the precomputed point-in-time test-split feature row (including `*_prior_*`, rolling velocity, and `graph_*` features) from `cache/<dataset>/replay_test.parquet`. Across 200 stratified test rows per dataset (`baf`, `ieee_cis`, `paysim`, `ibm_aml`), replay mode achieves `max_abs_diff = 0.000000` (`feature_completeness = 1.00`). Sample IDs can be fetched via `GET /api/v1/ml/replay-samples?dataset=ieee_cis`.
-- **`mode="realtime"` (single raw `record`):** Stateless 1-row scoring. Exact parity holds for `baf` (`feature_completeness = 1.00`). For `ieee_cis`, `ibm_aml`, and `paysim`, history/graph features default to `0` or training medians unless supplied in `record`, and the response sets `feature_completeness < 1.0` with a `warning`. See [`MODEL_CARD.md`](MODEL_CARD.md).
-
-### Batch CSV Scoring (`POST /api/v1/ml/score-batch` & `/batch-scoring`)
-
-Upload a CSV file (max **50 MB**, max **500,000 rows**, processed in 50k-row chunks) for point-in-time feature computation inside the uploaded file, PSI/KS drift checks, optional evaluation metrics (when ground-truth labels are present), and downloadable scored CSV output:
-
-| Dataset | Required CSV Columns | Optional Label Column |
+| Layer | Technologies (versions from repo requirements / package files) | Round 2 profile status |
 | :--- | :--- | :--- |
-| `baf` | `income`, `customer_age`, `credit_risk_score`, `velocity_6h`, `month` | `fraud_bool` |
-| `ieee_cis` | `TransactionDT`, `TransactionAmt` | `isFraud` |
-| `paysim` | `step`, `type`, `amount`, `nameOrig`, `oldbalanceOrg`, `nameDest`, `oldbalanceDest` | `isFraud` |
-| `ibm_aml` | `timestamp_sec` (or `Timestamp`), `from_account`, `to_account`, `amount_paid`, `amount_received` | `is_laundering` / `Is Laundering` |
+| Console | Next.js 16.5, React 19.3, TypeScript 5.6, Tailwind CSS 3.4, TanStack Query 5, axios, Recharts, D3 | **Running** (`:3000`, standalone build) |
+| Gateway | FastAPI 0.139, Uvicorn 0.51, SQLAlchemy 2.0 async, Alembic 1.18, Pydantic 2.12, PyJWT, bcrypt, httpx, structlog | **Running** (`:8000`) |
+| ML service | FastAPI 0.166, Uvicorn 0.56, scikit-learn 1.10, XGBoost 3.4, LightGBM 4.7, CatBoost 1.2, SHAP 0.54, pandas 3.1, NumPy 2.5, joblib, NetworkX 3.7, torch-geometric 2.8 | **Running** (`:8080`); registry **DEGRADED** (see §16) |
+| Demo storage | SQLite 3.53.1 (WAL), isolated `.runtime/round2_demo/aegis_demo.db` | **Running** |
+| Eventing | Transactional outbox + `consume_event_outbox()`; local runner (`docs/incursion2027/round2/demo/outbox_runner.py`) as Celery stand-in | **Running** (local runner) |
+| Optional distributed stores | PostgreSQL 16 (+ pgvector), Redis 7, Neo4j 5, ClickHouse 24.8, TimescaleDB (shadow), Kafka/Redpanda, XRPL Testnet, Ollama | **Not running in Round 2** (see §9, §16) |
+| Verification | pytest 9, Vitest 2, Playwright (recordVideo), ffmpeg 9.0.2 via imageio-ffmpeg, Pillow, python-pptx | Used for Round 2 evidence |
 
-Sample 200-row raw-schema test-split CSVs (containing zero precomputed history/graph columns) are provided under `data/sample/` (`baf_sample.csv`, `ieee_cis_sample.csv`, `paysim_sample.csv`, `ibm_aml_sample.csv`).
+Full table with per-component evidence: [`03_TECHNOLOGY_STACK.md`](docs/incursion2027/round2/03_TECHNOLOGY_STACK.md).
 
-**Parity & History Caveat:** Batch scoring reproduces offline scores **only** when the uploaded file contains enough historical context (or for row-level `baf`); otherwise scores are approximate and `feature_completeness` will be below `1.0`. On a contiguous 20,000-row test-split slice (without the preceding 85% train/val history):
-- `baf`: `max_abs_diff = 0.000001`, `mean_abs_diff = 0.000000`, `mean_completeness = 1.0000`
-- `ieee_cis`: `max_abs_diff = 0.790540`, `mean_abs_diff = 0.015957` (differs on `card_prior_*`, `device_prior_*`, and `graph_*` trained-graph degrees)
-- `paysim`: `max_abs_diff = 1.000000`, `mean_abs_diff = 0.000300`, `mean_completeness = 0.5046` (differs on `orig_prior_*`, `dest_prior_*`, `rapid_passthrough_flag`)
-- `ibm_aml`: `max_abs_diff = 0.913038`, `mean_abs_diff = 0.026538`, `mean_completeness = 0.7561` (differs on `from_prior_*`, `to_prior_*`, `from_hours_since_last_tx`)
+## 6. Features (verified status)
 
-### Console Views & Screenshots
+| Status | Highlights |
+| :--- | :--- |
+| **Implemented & verified (Round 2 recording)** | Local demo profile + deterministic seed/restore · simulator ticks · unified ingestion + outbox · real continuous-ML scoring (36 decisions / 6 flagged / 6 alerts) · Live Monitoring (snapshot, diagnostics, 12 events, 20 evidence cards, account risk timeline) · Live Scoring with SHAP reasons (100% Critical, `full_drain_flag`) · Graph exploration (14 accounts / 16 links) · Alert → Create case → local investigation (`ABSTAIN_HUMAN_REVIEW`, 172 ms) → analyst decision (`TRUE_POSITIVE`) → case timeline · Audit chain re-verify (`VERIFIED`) · honest System Health / Models views |
+| **Verified earlier (v3 evidence, not re-run in Round 2)** | Sustained 10 & 25 TPS; 0-loss backup/restore & failure drills; 13/13 tabular models re-scored (parity ≤ 4.9e-7, 0 hard leakage); ULB ROC-AUC 0.9788 (~10.97 FP / 1k legit); RTX 4050 GPU speedups; XRPL Testnet read-only run; Kafka/Redis AOF/ClickHouse disposable-container checks |
+| **Implemented, not verified in Round 2** | Batch scoring UI/API, Data Import UI, dossier export (disabled in demo mode because data is synthetic), SSE deep verification, threat-memory/graph fusion quality |
+| **Degraded / partial** | Deep pipeline (`temporal_transformer` UNAVAILABLE, runtime mismatch), registry shows 0 verified artifacts, PaySim model-card findings open |
+| **Not implemented (not claimed)** | Live hosted deployment, real-bank/UPI/NEFT integration, autonomous freeze/payment block/case closure, pen-test/container scan, TimescaleDB cutover |
+| **Blocked by environment here** | Docker Compose stack, Redis/Celery, PostgreSQL, Neo4j, ClickHouse, TimescaleDB, Kafka/Redpanda, hosted GitHub Actions |
 
-- **Live ML Scoring (`/live-scoring`)**: Scenario presets (`baf`, `ieee_cis`, `paysim`, `ibm_aml`), replay mode (`mode="replay"`), score/risk-band card, ranked relative SHAP feature drivers, and completeness/offline banners.
-- **Batch CSV Scoring (`/batch-scoring`)**: Drag-and-drop CSV upload, client-side schema check & column-mapping editor, score histogram, PSI/KS drift check, and downloadable scored CSV.
-- **Security Alerts (`/alerts`)**: Persisted ML scored alerts table with dataset/band/date filters, sorting, pagination, and SHAP inspection modal.
-- **Graph Network (`/graph`)**: D3 force-directed visualization of flagged mule/shared-attribute clusters from `/api/v1/ml/clusters`.
-- **Model Intelligence (`/models`)**: Cross-dataset benchmark table (`reports/model_comparison.csv`), BAF age-group FPR disparity (`5.16%` vs `1.46%`), and PaySim `full_drain_flag` limitation banner.
+Full classification with evidence: [`04_VERIFIED_FEATURES.md`](docs/incursion2027/round2/04_VERIFIED_FEATURES.md).
 
-![Live ML Scoring](docs/assets/screenshot-live-scoring.png)
-*Live ML Scoring (`/live-scoring`) in IEEE-CIS replay mode showing risk score, threshold decision, and normalized SHAP attributions.*
+## 7. Quick Start — Local Lightweight Profile
 
-![Batch CSV Scoring](docs/assets/screenshot-batch-scoring.png)
-*Batch CSV Scoring (`/batch-scoring`) after uploading `data/sample/baf_sample.csv` with schema check, metrics, histogram, and top flagged rows.*
-
-![Live ML Alerts](docs/assets/screenshot-ml-alerts.png)
-*Security Alerts (`/alerts`) showing persisted Live ML Scored Alerts & History.*
-
-![Mule Clusters](docs/assets/screenshot-mule-clusters.png)
-*Graph Network (`/graph`) displaying Flagged Mule & Shared-Attribute Clusters.*
-
-![Model Benchmarks](docs/assets/screenshot-model-benchmarks.png)
-*Model Intelligence (`/models`) showing benchmark caveats, BAF age-group FPR disparity (`5.16%` vs `1.46%`), and cross-dataset metrics.*
-
-To regenerate these screenshots locally while the dev servers are running:
-
-```powershell
-$env:PW_PATH = "$env:TEMP\pw-capture\node_modules\playwright"
-node scripts/capture_screenshots.mjs
-```
-
-### ML Alert & Cluster -> Case Investigation Workflow
-
-Flagged ML scoring events and cached mule clusters connect directly into the AEGIS Cases & Investigation workflow:
-
-1. **Score & Flag:** Score a transaction on `/live-scoring` (`POST /api/v1/ml/score`) or `/batch-scoring` (`POST /api/v1/ml/score-batch`), or inspect flagged alerts on `/alerts` (`GET /api/v1/ml/alerts`).
-2. **Create Case (Idempotent, Org-Scoped):** Click **Create case** (`POST /api/v1/ml/alerts/{event_id}/case`) or **Create case from cluster** on `/graph` (`POST /api/v1/ml/clusters/{cluster_id}/case`). Calling again returns the existing case (`created: false`). Optional env flag `ML_AUTO_CASE_RISK_BAND=CRITICAL` (default off) auto-creates a case on `CRITICAL` live scores.
-3. **Investigate, Assign & Note:** Open `/cases?case_id=...` to inspect the structured ML evidence (`score`, `threshold`, SHAP bars, `dataset`, `model_version`, replay/synthetic notices), update status/assignee, and append notes (`PATCH /api/v1/cases/{case_id}`).
-4. **Briefing & Claim Verification:** Click **Generate Briefing** (`POST /api/v1/cases/{case_id}/briefing`) to generate an Ollama or deterministic-fallback summary and verify every cited score, threshold, dataset, model version, SHAP feature, and entity against stored evidence. All actions are recorded in `/audit`.
-
-To verify the end-to-end Playwright Cases journey locally (`ENV=dev; .\scripts\dev.ps1` running):
-
-```powershell
-$env:PW_PATH = "$env:TEMP\pw-capture\node_modules\playwright"
-node scripts/verify_cases_journey.mjs
-```
-
-### Known Limitations
-
-- **Public/Synthetic Training Data:** The v2.1 `src/` ML models (`baf`, `ieee_cis`, `paysim`, `ibm_aml`) are trained on public/synthetic benchmarks (not live customer or UPI/NEFT bank rails). Legacy evaluation numbers in `docs/EVALUATION.md` apply to the original `ml/` synthetic generator only and are separate from `REPORT.md` / `MODEL_CARD.md`.
-- **Single-Record & Batch History:** `POST /api/v1/ml/score` in `realtime` mode defaults history/graph features on `ieee_cis`, `ibm_aml`, and `paysim` (`feature_completeness < 1.0`); use `mode="replay"` or `POST /api/v1/ml/score-batch` with sufficient entity history.
-- **Two Python Environments on Windows:** `src/` (`src/api`) requires Python 3.12 (`.venv/`) for PyTorch/PyG/LightGBM/XGBoost; `apps/api` and `ml/` run on system Python 3.13 with `apps/api` on `PYTHONPATH`.
-- **Optional Local Services:** When Ollama is not installed/running, the 12-stage investigation pipeline uses deterministic narrative fallback. Live PostgreSQL 16 + Celery/Redis workers require Docker (`docker compose up`) or local Postgres/Redis instances.
-
----
-
-## 🏛️ System Architecture
-
-AEGIS executes twelve end-to-end investigation pipeline stages orchestrated asynchronously via distributed workers:
-
-| # | Stage | Label | Description & Engine |
-| :--- | :--- | :--- | :--- |
-| 1 | `DATA_INGESTION` | Data Ingestion | High-throughput bounded transaction ingestion (`apps/api/app/services/ingestion.py`) |
-| 2 | `PREPROCESSING` | Preprocessing & Data Quality | Schema validation, duplicate filtering, ISO-8601 normalization (`ml/preprocessing/`) |
-| 3 | `TEMPORAL_ANALYSIS` | Temporal Velocity & Structuring Rules | Sliding-window burst, structuring, and velocity rules (`ml/temporal/engine.py`) |
-| 4 | `TRANSFORMER_INFERENCE` | Transformer Sequence Inference | 2-layer sequence Transformer (refused in serving if metadata unverified) |
-| 5 | `BEHAVIORAL_ANALYSIS` | Behavioral Outlier Detection (Isolation Forest) | Unsupervised `IsolationForest` across 8 behavioral dimensions (`ml/behavioral/`) |
-| 6 | `GRAPH_CORRELATION` | Graph Correlation & Cycle Analysis | Directed `NetworkX` graph heuristics: fan-in, fan-out, conduits, cycles |
-| 7 | `SHAP_EXPLANATION` | SHAP Feature Attribution (TreeExplainer) | `shap.TreeExplainer` attribution with strictly verified additivity ($\le 10^{-5}$) |
-| 8 | `FORMAL_VERIFICATION` | Rule-Based Evidence Verification | Rule-based ledger assertions grounding evidence and claims |
-| 9 | `THREAT_MEMORY` | Threat Memory Retrieval & Vector Search | Historical pattern similarity matching via cosine vector search |
-| 10 | `EVIDENCE_FUSION` | Multi-Layer Evidence Fusion | Evidence-weighted composite risk synthesis explicitly labeled `UNVALIDATED_RISK_INDEX` |
-| 11 | `OLLAMA_INVESTIGATION` | Local Investigation Intelligence (Ollama) | Local LLM investigative narrative or deterministic fallback |
-| 12 | `FINAL_DOSSIER` | Final Compliance Dossier Compilation | Auditable investigation dossier artifact with stage traces |
-
-```
-[1] DATA_INGESTION ──────► Bounded 1-hop / 2-hop Subgraph Loader + Optional Trusted-Proxy JA3 (`ENABLE_JA3_SIGNAL`)
-      │
-      ▼
-[2] PREPROCESSING ────────► Schema normalization, deduplication, quality profiling, JA3 regex check
-      │
-      ▼
-[3] TEMPORAL_ANALYSIS ────► Velocity bursts, pass-through, structuring, P0 + Weak/Moderate JA3 Signals
-      │
-      ▼
-[4] TRANSFORMER_INFERENCE ► Gated / Refused on missing provenance metadata
-      │
-      ▼
-[5] BEHAVIORAL_ANALYSIS ──► Isolation Forest anomaly detector on behavioral features
-      │
-      ▼
-[6] GRAPH_CORRELATION ────► GraphIntelligenceV2 (NetworkX) + Additive Live SAGE->GAT->SAGE GNN (`ENABLE_LIVE_GNN`)
-      │
-      ▼
-[7] SHAP_EXPLANATION ─────► TreeExplainer + Top GAT Neighbor Attention Drivers
-      │
-      ▼
-[8] FORMAL_VERIFICATION ──► Ledger grounding assertions on all claims
-      │
-      ▼
-[9] THREAT_MEMORY ────────► Pattern similarity against known synthetic typologies
-      │
-      ▼
-[10] EVIDENCE_FUSION ─────► EvidenceFusionV2 (RF + Learned/Config GNN Stacker, Uncertainty & Abstention Gate)
-      │
-      ▼
-[11] OLLAMA_INVESTIGATION ► Local narrative synthesis (or deterministic fallback)
-      │
-      ▼
-[12] FINAL_DOSSIER ───────► Immutable Ed25519-signed investigation dossier & audit chain
-```
-
-### Hybrid ML Upgrades (Feature-Flagged & Honest Validation)
-- **Public AML Retraining (`ml/training/train_champion_ibm_aml.py`):** Chronological + entity-disjoint IBM AML (`HI-Small` / `HI-Medium`) trainer reusing exact serving `FeatureExtractorV2` 52 causal features, validation isotonic calibration, 3-seed baselines, cross-dataset generalization (`IBM AML <-> Synthetic V4`), and 1-step champion rollback (`--rollback`). Fails closed (`NOT_RUN_MISSING_LOCAL_DATASET`) when local IBM AML CSVs are absent.
-- **Live Hybrid GNN (`ENABLE_LIVE_GNN=false` default):** Pure-PyTorch `HybridGraphSAGEGATNet` (`SAGEConv -> GATConv -> SAGEConv` with residual skip & GAT attention explainability) served via `ml/graph/gnn_service.py` with SHA-256 `ModelRegistry` verification, bounded K-hop per-org subgraphs, and a `300 ms` timeout gate failing closed (`gnn_unavailable` -> `EvidenceFusionV2` uncertainty / `ABSTAIN_HUMAN_REVIEW`). **Note:** Shipped `gnn_sage_gat.pt` checkpoint is validated on `synthetic_v4_chronological` only (`UNVALIDATED` on real banking/UPI traffic).
-- **Trusted Reverse-Proxy JA3 (`ENABLE_JA3_SIGNAL=false` default):** Accepts `X-JA3-Hash` strictly from allowlisted proxies / shared secret ([docs/NGINX_JA3_SETUP.md](docs/NGINX_JA3_SETUP.md), [docker/nginx/ja3-proxy.conf](docker/nginx/ja3-proxy.conf)), enforces lowercase 32-hex validation, masks PII logs, persists in `transactions.ja3_hash` (reversible Alembic `0006`), and emits `SHARED_JA3_ACCOUNTS` / `JA3_KNOWN_AUTOMATION` / `JA3_ROTATION` strictly as capped weak-to-moderate corroborating signals.
-
----
-
-## 🔒 Enterprise Security & Reliability Engineering
-
-- **PostgreSQL 16 Enterprise Database:** Complete schema parity, asyncpg connection pooling, driver timeouts, transaction boundaries, and versioned Alembic migrations (`0001_baseline_schema`, `0002_production_hardening`).
-- **Distributed Investigation Engine:** Celery + Redis task execution backed by a PostgreSQL-authoritative transactional outbox (`job_outbox`), worker leases with conditional atomic updates, worker heartbeats, exponential backoff retries, and cooperative cancellation.
-- **Cryptographic Audit Trail (Ed25519):** Canonical JSON schema v2 serialization, `pg_advisory_xact_lock` append concurrency, Ed25519 asymmetric signatures, key rotation, signed periodic checkpoints (`audit_checkpoints`), local & S3 Object Lock external anchoring, and an offline auditor verification tool (`scripts/verify_audit_manifest.py`).
-- **Scientific ML Rigor:**
-  - Multi-seed baselines (LogisticRegression, RandomForest, XGBoost, IsolationForest) across layer ablations.
-  - Probability calibration benchmark (Platt scaling & Isotonic regression reducing test ECE from `0.252` to `0.019`).
-  - Serving contract: Live fraud score is strictly output as `score_type="UNVALIDATED_RISK_INDEX"` with `calibration_status="UNAVAILABLE"`.
-  - Explainability fidelity suite verifying SHAP additivity error (`0.0`), progressive deletion safety gain, insertion risk gain, and perturbation stability.
-  - Drift monitoring: Population Stability Index (PSI) and 2-sample Kolmogorov-Smirnov (KS) test.
-- **Security Hardening:** Distributed Redis rate limiting on `/auth/login` (5/min) and `/auth/refresh` (30/min), RBAC user management (`/auth/users`), upload path traversal validation (`validate_upload_filename`), CSV formula injection prevention, and global 403 `AUTHZ_DENIED` security auditing.
-- **Observability:** Prometheus `/metrics` endpoint, structured JSON logging with correlation IDs, and standard `/health/live`, `/health/ready`, and `/health/startup` probes.
-
----
-
-## 🚀 Quickstart & Deployment
-
-### 1. Local Development (Lightweight / Zero-Config)
-
-AEGIS deliberately uses **two Python environments**. Do not merge them: the ML pins (`requirements.txt`, Python 3.12) and the gateway pins (`apps/api/requirements.txt`, Python 3.13) resolve to different FastAPI, SQLAlchemy, pandas, and numpy versions.
+AEGIS deliberately uses **two Python environments** on Windows. Do not merge them (the ML and gateway dependency pins resolve to different FastAPI/SQLAlchemy/pandas/numpy versions).
 
 | Component | Interpreter | Dependencies |
 | :--- | :--- | :--- |
-| ML pipeline + `src/api` (:8080) | `.venv` Python 3.12 | `requirements.txt` |
-| Gateway `apps/api` (:8000) | system Python 3.13 | `apps/api/requirements.txt` |
-| Web console (:3000) | Node.js 20+ | `apps/web/package.json` |
+| ML pipeline + ML service (`src/api`, `:8080`) | `.venv` Python 3.12 | `requirements.txt` |
+| Gateway (`apps/api`, `:8000`) | system Python 3.13 | `apps/api/requirements.txt` |
+| Web console (`apps/web`, `:3000`) | Node.js 20+ | `apps/web/package.json` |
 
 ```powershell
-# 0. One-time: create the ML venv with uv (.venv has NO pip; `uv pip` is the installer)
+# 0. One-time: ML venv with uv (.venv has NO pip; `uv pip` is the installer)
 uv venv .venv --python 3.12
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 
@@ -248,449 +113,179 @@ python -m pip install -r apps\api\requirements.txt
 
 # 2. One-time: web env file (gitignored, never commit it)
 Copy-Item apps\web\.env.example apps\web\.env.local
-# Next.js reads apps/web/.env.local, NOT the repository-root .env.
-# If the API is not on http://<current-host>:8000, set NEXT_PUBLIC_API_URL there.
 
-# 3. Initialize database and provision an administrator (gateway interpreter)
+# 3. Initialize the database and provision an administrator
 python scripts\migrate_database.py
 python scripts\create_user.py --email admin@aegis.local --full-name "Lead Investigator" --org "Financial Intelligence Unit" --role ADMIN
 
-# 4. Recommended: start ML (:8080), gateway (:8000), and web (:3000) together
+# 4. Start ML (:8080), gateway (:8000) and web (:3000) together
 .\scripts\dev.ps1
 ```
 
-`.\scripts\run_local.ps1` also starts all three services in separate windows. Running only the gateway makes every `/api/v1/ml/*` route return `503` because the ML service is offline.
+- `.\scripts\run_local.ps1` also starts all three services in separate windows. If only the gateway runs, `/api/v1/ml/*` routes return `503` because the ML service is offline.
+- The Next.js console reads `apps/web/.env.local` (not the repo-root `.env`). If the API is not on `http://<current-host>:8000`, set `NEXT_PUBLIC_API_URL` there.
+- Interactive API docs: `http://127.0.0.1:8000/docs`. Development-only login seeding requires `ENV=dev`; never use dev defaults in any shared environment.
+- Manual start: `.\.venv\Scripts\python.exe -m uvicorn src.api.app:app --host 127.0.0.1 --port 8080` · from `apps\api`: `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000` · from `apps\web`: `npm install && npm run dev`.
 
-Manual start (same split):
+## 8. Round 2 Demo Profile (what the video actually runs)
+
+The Round 2 recording used an **isolated SQLite demo profile**, not the repo database, with only stock application code on the event path:
+
+| File (under `docs/incursion2027/round2/demo/`) | Purpose |
+| :--- | :--- |
+| `demo_env.ps1` | Environment for the demo: outbox + consumer + worker on (poll 1 s), simulator/ingestion/monitoring on, `INGESTION_ANALYSIS_MAX_ACCOUNTS=100`, continuous ML on (`paysim`, alert threshold 60, deep off), `LLM_PROVIDER=none`, local audit anchors, Redis/Neo4j/ClickHouse/Kafka/Timescale/XRPL off |
+| `start_stack.ps1` / `stop_stack.ps1` | Start/stop ML `:8080`, API `:8000` (demo env), web `:3000`, and the local outbox runner |
+| `outbox_runner.py` | Documented local stand-in for Celery beat/worker: polls `event_outbox` every second and calls the stock `consume_event_outbox()` |
+| `build_fixture.py` | Deterministic synthetic fixtures: 77-row baseline CSV (35 accounts), 12 prior-day legitimate payments, 24-event day-of wave — all `SYN-` IDs, fixed amounts/timestamps, no randomness |
+| `seed_demo.py` | Real API calls only: upload baseline → create/tick prior-day run (12 scored, 0 flagged) → create the wave run left `RUNNING 0/24` |
+| `reset_demo.ps1`, `snapshot_seed.py`, `restore_seed.ps1` | Fresh reset / snapshot / deterministic restore for re-takes |
 
 ```powershell
-# ML service — .venv Python 3.12
-.\.venv\Scripts\python.exe -m uvicorn src.api.app:app --host 127.0.0.1 --port 8080
-
-# Gateway — system Python 3.13, NOT .venv
-cd apps\api
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-
-# Web console
-cd apps\web
-npm install
-npm run dev
+# Reproduce the seeded demo state (PowerShell, from repo root)
+powershell -ExecutionPolicy Bypass -File docs\incursion2027\round2\demo\reset_demo.ps1
+.\.venv\Scripts\python.exe docs\incursion2027\round2\demo\snapshot_seed.py
+# Console: http://127.0.0.1:3000 → login analyst@aegis-demo.local / AegisDemo#Round2-2026 (demo-only credentials)
 ```
 
-### Backend & ML test suites (two-interpreter setup)
+Seeded state: 35 accounts · 89 transactions · 3 verified baseline alerts · 12 continuous-ML decisions (0 flagged) · wave run `RUNNING 0/24`. During the recording: tick 1 → 24 decisions (0 flagged); tick 2 → 36 decisions, 6 flagged, 6 alerts; live score → 100% Critical; graph → 14 accounts / 16 links; alert → case `CASE-ML-PAYSIM-…` → investigation 172 ms `ABSTAIN_HUMAN_REVIEW` → analyst `TRUE_POSITIVE` → audit `VERIFIED`.
+
+## 9. Distributed Enterprise Profile (Docker Compose, optional)
+
+The repository also contains the distributed profile — **not used for the Round 2 recording** because this host has no container runtime:
+
+- `docker-compose.yml` (base service: PostgreSQL 16 + pgvector, Redis 7, API, Celery worker/beat, web) and named profiles: `graph` (Neo4j 5), `analytics` (ClickHouse 24.8), `streaming` / `full-streaming` (Redpanda + Kafka consumer), `observability` (Prometheus), `ai` (Ollama).
+- `docker-compose.timescale.yml` — TimescaleDB **shadow only**; no authoritative cutover or dual-write is enabled or claimed.
+- Guides: [`docs/v3/STAGING_DEPLOYMENT_GUIDE.md`](docs/v3/STAGING_DEPLOYMENT_GUIDE.md), [`docs/v3/STAGING_RELEASE_GATE.md`](docs/v3/STAGING_RELEASE_GATE.md), [`docs/v3/DEPLOYMENT_GUIDE.md`](docs/v3/DEPLOYMENT_GUIDE.md), [`docs/DISTRIBUTED_WORKER_ARCHITECTURE.md`](docs/DISTRIBUTED_WORKER_ARCHITECTURE.md), [`docs/v3/BACKUP_RESTORE_VERIFICATION.md`](docs/v3/BACKUP_RESTORE_VERIFICATION.md).
+- Audit signing key (Ed25519) is optional and **not configured** in the demo profile: `AUDIT_SIGNING_KEY_PATH` points to a key outside the repo (see `docs/AUDIT_INTEGRITY_DESIGN.md`). Without it the hash chain still verifies; signatures are honestly reported as 0.
+
+## 10. ML Pipeline, Datasets & Benchmarks
+
+Public/synthetic benchmark datasets only (configured in `configs/datasets.yaml`): PaySim (synthetic mobile money), BAF, IEEE-CIS, IBM AML (HI-Small); ULB credit-card is used as an external single-transaction benchmark; Kaggle setup is described in [`docs/DATASET_ACQUISITION_GUIDE.md`](docs/DATASET_ACQUISITION_GUIDE.md) and [`docs/DATASET_CARDS.md`](docs/DATASET_CARDS.md).
+
+| Dataset | Best tabular model (recommended threshold) | PR-AUC | ROC-AUC | Honest reading |
+| :--- | :--- | ---: | ---: | :--- |
+| BAF | XGBoost | 0.1984 | 0.8954 | modest precision; not banking-grade |
+| IEEE-CIS | LightGBM | 0.5163 | 0.8977 | moderate |
+| IBM AML (HI-Small) | LightGBM | 0.3836 | 0.9747 | modest PR-AUC |
+| PaySim | LightGBM | 0.9980 | 0.9991 | **inflated by the `full_drain_flag` simulator artifact — not real-world evidence** |
+| ULB (external, real public card data) | XGBoost | 0.7699 | 0.9788 | ~10.97 false alerts per 1,000 legitimate accounts |
+
+- Validation: 13/13 tabular artifacts independently re-scored; serving parity ≤ 4.9e-7; 0 hard label/ID leakage; IBM AML `stacked_ensemble` and GNN checkpoint are **NOT_RECOMPUTED** — see [`docs/v3/FINAL_MODEL_VALIDATION.md`](docs/v3/FINAL_MODEL_VALIDATION.md).
+- PaySim metadata findings (balance columns used despite prose, stale embedded metrics) remain open; retraining/metadata refresh is required before any staging use.
+- ML pipeline stages live in `src/` (ingestion, features, models, evaluation, serving API); investigation stages in `ml/`; see [`docs/v3/FEATURE_ENGINE.md`](docs/v3/FEATURE_ENGINE.md), [`docs/MODEL_CARDS.md`](docs/MODEL_CARDS.md).
+
+## 11. Live ML Scoring, Batch Scoring & Alerts
+
+- **`POST /api/v1/ml/score`** supports `mode="replay"` (precomputed point-in-time test row; parity holds across datasets) and `mode="realtime"` (stateless single-record scoring; history/graph features default to 0/medians and the response reports `feature_completeness < 1.0` with a warning). The Live Scoring page shows score, band, ranked drivers, completeness and synthetic-benchmark warnings.
+- **`POST /api/v1/ml/score-batch`** scores uploaded CSV files (≤ 50 MB, ≤ 500,000 rows, 50k chunks) with schema check and column mapping in the console (`/batch-scoring`). History-dependent features reproduce offline scores only when the uploaded file contains enough history.
+- **Continuous ML** scores `transaction.ingested` events through the ML service (`CONTINUOUS_ML_DATASET=paysim` in the demo), persists `ml_scored_events` and `continuous_ml_decisions`, and raises `CONTINUOUS_ML_TRANSACTION_RISK` alerts when the event is flagged **and** score×100 ≥ `CONTINUOUS_ML_ALERT_THRESHOLD` (60). Outputs are **analyst-review indicators**, not automated decisions.
+- Endpoints and payloads: [`docs/v3/API_REFERENCE.md`](docs/v3/API_REFERENCE.md) and `/docs`.
+
+## 12. Graph, Case Workbench & Investigation
+
+- **Graph (`/graph`)**: bounded one-hop explorer around an account (demo: `SYN-ACC-MULE-HUB-01` → 14 accounts · 16 links) showing risk legend and edge directions. Neo4j projection exists for the distributed profile; the demo uses the repository's SQLite-backed explorer and says so.
+- **Alerts (`/alerts`)**: verified multi-layer alerts plus the "Live ML Scored Alerts & History" table (`flagged above threshold only`) with **Create case** and **Open CASE-…** actions.
+- **Cases (`/cases`)**: Overview (case evidence, model context, synthetic-benchmark notice), Investigation results, Timeline. **Run investigation** runs the 12-stage pipeline (Data ingestion → Preprocessing → Temporal → Transformer inference → Behavioral → Graph correlation → SHAP explanation → Formal verification → Threat memory → Evidence fusion → Ollama/deterministic brief → Final dossier) with per-stage timings and an explicit list of missing/excluded layers.
+- **Human decision**: `Confirm mule (true positive)` / `Mark false positive` post feedback to the case; the case becomes `RESOLVED` with a `final_decision`, and the case timeline / audit chain reflect it. The fusion layer can return `ABSTAIN_HUMAN_REVIEW` — in the Round 2 recording it did, and the analyst decided.
+- **Audit (`/audit`)**: tenant-scoped SHA-256 hash chain with `Re-verify chain`; optional Ed25519 signatures and external checkpoint anchors (not configured in the demo). See [`docs/AUDIT_INTEGRITY_DESIGN.md`](docs/AUDIT_INTEGRITY_DESIGN.md), [`docs/v3/SECURITY_MODEL.md`](docs/v3/SECURITY_MODEL.md).
+
+## 13. Security & Governance
+
+- **Access**: JWT access/refresh tokens, role-based access (`ADMIN`, `ANALYST`, `VIEWER`), tenant isolation (`org_id` on scoped rows), OAuth2 password login for the console.
+- **Audit**: per-tenant hash chain (`audit_events`, `audit_checkpoints`), local_file anchor backend for the demo, optional Ed25519 signing (keys live outside the repo).
+- **Scans (Round 2 re-run, 28 Dec 2026)**: `scripts/secret_scan_v3.py` → **PASS, 890 files scanned, 0 findings** (`evidence/security_checks/round2_secret_scan.json`). Earlier v3 results (Dec 18): Bandit/Ruff SAST 0, pip-audit 0, npm production audit 0, 21 dev-tool npm advisories remain (vitest/vite/electron chain), SBOMs unsigned.
+- **Gaps disclosed**: no independent penetration test, no container image scan, no managed secret store/WAF/SIEM, hosted GitHub Actions not executed. See [`docs/v3/FINAL_SECURITY_ASSESSMENT.md`](docs/v3/FINAL_SECURITY_ASSESSMENT.md) and [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
+- **Never commit**: `.env` files, `apps/web/.env.local`, `kaggle.json`, audit keys, `.runtime/`, large raw video clips.
+
+## 14. Testing & Verification
 
 ```powershell
-# 1. ML Pipeline suite (.venv Python 3.12)
+# Backend / gateway / event-plane (system Python 3.13, matching CI; cheap focused subset used for Round 2)
+python -m pytest -q --tb=short tests/test_continuous_ml.py tests/test_event_outbox.py tests/test_event_outbox_ingestion.py tests/test_event_outbox_scoring.py tests/test_live_monitoring.py tests/test_ml_cases_integration.py tests/test_simulator_stream.py tests/test_audit_and_jobs.py
+
+# ML pipeline suite (.venv Python 3.12)
 .\.venv\Scripts\python.exe -m pytest tests/test_stage0_utils.py tests/test_stage1_baf.py tests/test_stage2_paysim.py tests/test_stage3_ieee_cis.py tests/test_stage4_ibm_aml.py tests/test_stage5_api.py tests/test_training_serving_parity.py tests/test_batch_scoring.py tests/test_data_download_and_verify.py -q
 
-# 2. Core AEGIS, Security, Ingestion & Gateway suite (system Python 3.13, matching CI)
-python -m pytest -q --tb=short --ignore=tests/test_postgresql_integration.py --ignore=tests/test_stage0_utils.py --ignore=tests/test_stage1_baf.py --ignore=tests/test_stage2_paysim.py --ignore=tests/test_stage3_ieee_cis.py --ignore=tests/test_stage4_ibm_aml.py --ignore=tests/test_stage5_api.py --ignore=tests/test_training_serving_parity.py --ignore=tests/test_batch_scoring.py --ignore=tests/test_data_download_and_verify.py
+# Frontend
+cd apps\web
+npx tsc --noEmit
+npm run lint
+npm test
 ```
 
-Large CSV imports run as background jobs. The gateway validates and writes transactions in chunks, screens account activity across the file, and builds a bounded detection context around the shortlisted accounts. The result reports how many accounts received detailed analysis and warns when the context was limited. `INGESTION_CSV_CHUNK_ROWS` and `INGESTION_DETECTION_CONTEXT_ROWS` default to 10,000 rows each.
+| Check | Result (Round 2 re-run, 28 Dec 2026) | Evidence |
+| :--- | :--- | :--- |
+| Frontend unit tests (Vitest) | **13 files / 69 passed** | `evidence/test_results/frontend_vitest.log` |
+| TypeScript (`tsc --noEmit`) | exit 0 | `evidence/test_results/frontend_tsc.log` |
+| ESLint | 0 errors / 15 pre-existing warnings | `evidence/test_results/frontend_eslint.log` |
+| Backend focused pytest (demo-path subset, system Python 3.13) | **44 passed across 7 files** (continuous ML + outbox: 19 passed; cases/audit/outbox-ingestion: 21 passed; live monitoring: 4 passed). `tests/test_simulator_stream.py` **timed out on this host** (45 s per-test cap) and is not counted — see `evidence/test_results/TEST_SUMMARY.md` | `evidence/test_results/` |
+| Secret scan | PASS — 890 files, 0 findings | `evidence/security_checks/round2_secret_scan.json` |
+| Live dashboard audit (Dec 18, v3 evidence) | 14/14 routes, 17/17 interaction groups, 0 console errors | `docs/v3/evidence/2026-12-18-live-dashboard-audit.json` |
+| Local CI equivalents (Dec 18, v3 evidence) | backend focused 83 passed / 11 skipped; Ruff clean | `docs/v3/FINAL_RELEASE_READINESS.md` (H-14) |
 
-### Frontend checks (console)
+## 15. Performance & Scalability (measured, bounded)
 
-```bash
-cd apps/web
-npx tsc --noEmit   # types
-npm run lint       # eslint (flat config, Next 16 ruleset)
-npm run build      # production build
-npm test           # Vitest unit tests (risk model, status, exports, primitives)
-npm run test:e2e   # Playwright route/RBAC smoke suite (demo mode)
+| Benchmark | Result | Source |
+| :--- | :--- | :--- |
+| Sustained staged ingestion (SQLite/WAL laptop profile) | **10 and 25 TPS sustained**; 50/100/250 TPS not sustained in real time (producer plateau ≈ 32–33 TPS) but **drained to zero with 0 rows lost**; **1000 TPS not claimed** | `docs/v3/evidence/2026-12-18-sustained-tps-benchmark.json` |
+| Batch event plane (25-event batch) | ingestion median 141.7 ms warm; simulator tick 258–268 ms; batch drain 950–1518 ms; 200 events / 217 outbox rows / 0 duplicates, failed or dead-letter; 25.2 ev/s | `docs/v3/evidence/2026-12-18-v3-event-plane-benchmark.json` |
+| Live stack (disposable Postgres + Redis + Neo4j + ML, Dec 18) | 31.0 events/s accepted; 306 outbox events drained in 16 rounds (round median 1.37 s; 6.27 ev/s incl. scoring/audit) | `docs/v3/evidence/2026-12-18-live-stack-benchmark.json` |
+| GPU (RTX 4050 Laptop) | XGBoost 2.34×, GNN 1.20×, temporal transformer 3.77×; parity max 5.07e-6; reserved VRAM peak 22–24 MB | `docs/v3/evidence/2026-12-18-gpu-benchmark-v3.json` |
+| Backup/restore & failure drills | 0 rows lost (pg_dump 0.34 s / pg_restore 4.89 s on a disposable container); PostgreSQL outage, Kafka interruption, outbox crash-lease, Redis AOF restart, Ollama fallback/SSRF drills pass | `docs/v3/evidence/2026-12-18-{database-integrity-backup-restore,recovery-drills-v3}.json` |
+
+These are single-host measurements on a 16 GB Windows laptop; they are not staging SLOs or production capacity guarantees. Details and caveats: [`10_VERIFIED_BENCHMARKS.md`](docs/incursion2027/round2/10_VERIFIED_BENCHMARKS.md), [`docs/v3/FINAL_PERFORMANCE_REPORT.md`](docs/v3/FINAL_PERFORMANCE_REPORT.md).
+
+## 16. Known Limitations & Honest Disclosures
+
+- **Environment**: one 16 GB Windows laptop; Round 2 ran the local SQLite profile. PostgreSQL 16, Redis 7, Neo4j 5, ClickHouse 24.8, Kafka/Redpanda, TimescaleDB and Docker Compose were **not running** and are not claimed for Round 2.
+- **Model registry DEGRADED in this runtime**: 7 models registered, 0 verified artifacts, `temporal_transformer` UNAVAILABLE (artifact torch 2.11.0+cu128 vs runtime 2.14.1+cu126); `champion_supervised_v2`, `behavioral_isolation_forest`, `gnn_hybrid_sage_gat` report runtime mismatch (e.g., sklearn 1.9.0 vs 1.10.0). The investigation pipeline falls back (`FALLBACK_SUPPORTING_ONLY`) and lists excluded layers.
+- **PaySim**: near-perfect metrics are an artifact of `full_drain_flag`; balance columns and stale metadata are documented findings requiring retrain/metadata refresh. BAF/IEEE-CIS/IBM AML PR-AUC are modest.
+- **No real data**: synthetic/public datasets only; no bank, UPI/NEFT or customer data; no licensed or independent real-world model validation.
+- **Human-in-the-loop only**: no autonomous freeze, payment block, case closure or customer decision. Continuous ML is an analyst-review indicator.
+- **Demo profile fallbacks**: the outbox runner is a documented local stand-in for Celery/Redis; the investigation job ran on the local leased worker; Graph uses the SQLite-backed explorer, not Neo4j; the LLM narrative is deterministic fallback (`LLM_PROVIDER=none`). The audit chain is unsigned (Ed25519 not configured) and has 0 anchored checkpoints.
+- **Security gaps**: no independent penetration test, no container image scan, 21 dev-tool npm advisories (production dependencies 0), hosted CI not run; SBOMs unsigned.
+- **No deployment**: no live URL; localhost/tunnels are not presented as a deployment. The submission brief marks a live link as optional "if available".
+- Full list: [`docs/v3/KNOWN_LIMITATIONS.md`](docs/v3/KNOWN_LIMITATIONS.md), [`04_VERIFIED_FEATURES.md`](docs/incursion2027/round2/04_VERIFIED_FEATURES.md).
+
+## 17. Repository Structure
+
+```
+aegis/
+├── apps/
+│   ├── api/                 FastAPI gateway (app/api/v1, app/services, app/models, alembic)
+│   └── web/                 Next.js 16 console (src/app/(dashboard)/…, components, tests)
+├── src/                     ML pipeline + standalone inference service (src/api/app.py → :8080)
+├── ml/                      Investigation pipeline stages (temporal, behavioral, graph, fusion, threat_memory, verification, …)
+├── models/ cache/ reports/  Persisted artifacts, replay windows, benchmark metrics (gitignored/controlled)
+├── scripts/                 dev.ps1, run_local.ps1, migrate_database.py, create_user.py, verify_*_v3.py, secret_scan_v3.py, benchmark_*_v3.py
+├── tests/                   91 pytest files (gateway, event plane, audit, ML stages, parity, security)
+├── docker/ docker-compose*.yml  Distributed profile (not used in Round 2)
+├── docs/
+│   ├── v3/                  Architecture, benchmarks, model validation, security, limitations (Dec 2026)
+│   └── incursion2027/round2/  ★ Round 2 deliverable tree (video, screenshots, architecture, presentation, evidence, 14 docs, demo/)
+└── .runtime/                Local runtime data — gitignored (demo DB, logs, seeded snapshot, raw recordings)
 ```
 
-`scripts/run_playwright_e2e.py` remains the end-to-end suite for the full live
-stack (PostgreSQL + FastAPI + production build). `npm run test:e2e` is a
-lighter, demo-mode browser smoke suite and does not replace it.
+## 18. Documentation Index
 
----
+- **Round 2 (start here):** [`docs/incursion2027/round2/README.md`](docs/incursion2027/round2/README.md) · tracker `01` · description `02` · stack `03` · features `04` · video timeline `05` · voice-over `06`/`07` · R1↔R2 `08` · criteria `09` · benchmarks `10` · judge Q&A `11` · GitHub readiness `12` · form answers `13` · readiness `14`.
+- **v3 evidence & readiness:** [`docs/v3/FINAL_RELEASE_READINESS.md`](docs/v3/FINAL_RELEASE_READINESS.md), [`docs/v3/KNOWN_LIMITATIONS.md`](docs/v3/KNOWN_LIMITATIONS.md), [`docs/v3/BENCHMARK_RESULTS.md`](docs/v3/BENCHMARK_RESULTS.md), [`docs/v3/FINAL_MODEL_VALIDATION.md`](docs/v3/FINAL_MODEL_VALIDATION.md), [`docs/v3/FINAL_PERFORMANCE_REPORT.md`](docs/v3/FINAL_PERFORMANCE_REPORT.md), [`docs/v3/FINAL_SECURITY_ASSESSMENT.md`](docs/v3/FINAL_SECURITY_ASSESSMENT.md), [`docs/v3/RECOVERY_REPORT`](docs/v3/FINAL_RECOVERY_REPORT.md).
+- **Architecture & operations:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/v3/ARCHITECTURE_V3.md`](docs/v3/ARCHITECTURE_V3.md), [`docs/v3/API_REFERENCE.md`](docs/v3/API_REFERENCE.md), [`docs/v3/STREAMING_PIPELINE.md`](docs/v3/STREAMING_PIPELINE.md), [`docs/v3/SIMULATOR_GUIDE.md`](docs/v3/SIMULATOR_GUIDE.md), [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md), [`docs/BACKUP_RECOVERY.md`](docs/BACKUP_RECOVERY.md).
+- **Model & data governance:** [`docs/CLAIMS_REGISTER.md`](docs/CLAIMS_REGISTER.md), [`docs/MODEL_CARDS.md`](docs/MODEL_CARDS.md), [`docs/DATASET_PROVENANCE.md`](docs/DATASET_PROVENANCE.md), [`docs/PRIVACY_NOTES.md`](docs/PRIVACY_NOTES.md), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), [`docs/AUDIT_INTEGRITY_DESIGN.md`](docs/AUDIT_INTEGRITY_DESIGN.md).
 
-## 📦 Data setup (Kaggle Raw Datasets)
+## 19. Roadmap
 
-AEGIS expects the four public fraud/AML benchmark datasets under `data/raw/` (gitignored; configured in `configs/datasets.yaml` within a **< 6 GB** raw budget, requiring **>= 15 GB** free disk space before download):
+| Phase | Status | What it needs |
+| :--- | :--- | :--- |
+| **Built & locally verified** | ✅ | Pipeline, detection, tracing, audit, failure drills, live console tests, Round 2 recorded demo |
+| **Staging & hardening** | ⏳ next | Isolated staging host with managed secrets, TLS/reverse proxy, persistent volumes, restrictive origins; staging backup/restore rehearsal with off-site/WORM storage and measured RPO/RTO; align model artifacts (torch/sklearn) and refresh PaySim metadata; load/security reviews; hosted CI |
+| **Authorized bank pilot** | 🔒 later | Shadow scoring on authorized historical data, analyst study, compliance review — only after staging and approvals |
 
-1. **Kaggle API Token Setup (never commit `kaggle.json` or `.env`):**
-   - Sign in to Kaggle → **Settings** → **API** → **Create New Token** (downloads `kaggle.json`).
-   - **Linux / WSL:** place at `~/.kaggle/kaggle.json` and run `chmod 600 ~/.kaggle/kaggle.json`
-   - **Windows:** place at `%USERPROFILE%\.kaggle\kaggle.json`
-   - Or set `KAGGLE_USERNAME` + `KAGGLE_KEY` (or `KAGGLE_API_TOKEN`) in your environment / `.env`.
-   - **WSL2 Tip:** If your repo lives under `/mnt/c/...`, disk extraction and scanning will be slow; move it to the Linux filesystem (`~/aegis-fraud-detection`) for best performance.
+See [`docs/v3/FINAL_RELEASE_READINESS.md`](docs/v3/FINAL_RELEASE_READINESS.md) §4 for the blocking prerequisites before `VERIFIED STAGING READY`.
 
-2. **Competition Rules Acceptance (`ieee_cis`):**
-   - Before downloading IEEE-CIS (`ieee-fraud-detection`), visit <https://www.kaggle.com/competitions/ieee-fraud-detection/rules> with the same Kaggle account and click **I Understand and Accept**; otherwise Kaggle returns `403 Forbidden`.
-   - Only `train_transaction.csv` and `train_identity.csv` are downloaded (`test_*` files are skipped).
+## 20. Team, Licence & Disclaimers
 
-3. **Download & Verify Commands:**
-   ```bash
-   # Verify configured slugs, download datasets into data/raw/<name>/, unzip, prune IBM AML Medium/Large, and verify
-   make verify-slugs
-   make download-data
-   make verify-data
-
-   # Single dataset or force re-download
-   python scripts/download_data.py --dataset ibm_aml
-   python scripts/download_data.py --dataset paysim --force
-   python scripts/verify_data.py
-   ```
-
-4. **Expected Folder Layout (`data/raw/`):**
-   ```text
-   data/raw/
-   ├── baf/        # Feedzai NeurIPS 2022 Bank Account Fraud CSVs (~1M rows/variant, label: fraud_bool)
-   ├── ieee_cis/   # train_transaction.csv (~590k rows, label: isFraud) & train_identity.csv
-   ├── ibm_aml/    # HI-Small_Trans.csv, LI-Small_Trans.csv (label: Is Laundering), *_Patterns.txt only
-   └── paysim/     # PS_*_log.csv (~6.36M rows, label: isFraud)
-   ```
-
-5. **Manual Fallback:**
-   If behind a firewall or corporate proxy, download the archives manually from the Kaggle dataset/competition pages (`configs/datasets.yaml` lists each slug), extract each dataset into `data/raw/<dataset_name>/` (remove any `*Medium*`/`*Large*` IBM AML files and delete `.zip`s), then run:
-   ```bash
-   python scripts/verify_data.py
-   ```
-
----
-
-## 🧠 Reproducible ML Pipeline (`src/`) & Inference Service
-
-### 1. Python 3.12 CUDA Environment Setup
-```powershell
-uv venv .venv --python 3.12
-uv pip install --python .venv\Scripts\python.exe --index-url https://download.pytorch.org/whl/cu126 torch
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt
-```
-*(WSL2 fallback: only needed if native Windows PyG installation fails; keep the repo on native Linux ext4 `~/` rather than `/mnt/c/` if using WSL2.)*
-
-### 2. Running Stages on Windows Without `make`
-Use `scripts/run_all.ps1` or invoke `python -m src.train` directly from `.venv`:
-```powershell
-# Run individual stages
-.venv\Scripts\python.exe -m src.train --dataset baf --model all --config configs\baf.yaml
-.venv\Scripts\python.exe -m src.train --dataset paysim --model all --config configs\paysim.yaml
-.venv\Scripts\python.exe -m src.train --dataset ieee_cis --model all --config configs\ieee_cis.yaml
-.venv\Scripts\python.exe -m src.train --dataset ibm_aml --model all --config configs\ibm_aml.yaml
-
-# Or via PowerShell / Makefile targets (setup, download-data, verify-data, train-all, evaluate, test, serve)
-.\scripts\run_all.ps1 -Task test
-.\scripts\run_all.ps1 -Task train-all
-.\scripts\run_all.ps1 -Task serve
-```
-
-### 3. Inference API (`src/api/app.py`)
-```powershell
-.venv\Scripts\python.exe -m uvicorn src.api.app:app --host 127.0.0.1 --port 8080
-```
-Sample request & observed response (`models/baf/xgboost.joblib`):
-```json
-POST /score
-{
-  "record": {
-    "income": 0.8,
-    "name_email_similarity": 0.12,
-    "customer_age": 55,
-    "proposed_credit_limit": 1500.0,
-    "velocity_6h": 8000.0,
-    "velocity_24h": 12000.0,
-    "velocity_4w": 15000.0,
-    "payment_type": "AC",
-    "employment_status": "CA",
-    "housing_status": "BA",
-    "source": "INTERNET",
-    "device_os": "windows"
-  },
-  "top_k": 3
-}
-```
-```json
-{
-  "dataset": "baf",
-  "model_name": "xgboost",
-  "fraud_score": 0.158559,
-  "threshold": 0.112523,
-  "flagged": true,
-  "risk_band": "HIGH",
-  "top_reasons": [
-    {"feature": "housing_status__te", "value": 170.5435, "shap_impact": 0.58867},
-    {"feature": "name_email_similarity", "value": -0.7093, "shap_impact": 0.35813},
-    {"feature": "velocity_24h", "value": 3.7341, "shap_impact": -0.28571}
-  ]
-}
-```
-
-### 4. Benchmark Summary (`reports/model_comparison.csv`)
-*(Note: `PR-AUC` depends directly on `eval_prevalence` and is not comparable across datasets with different fraud rates.)*
-
-| Dataset | Best Model | Device | Eval Prevalence | PR-AUC | ROC-AUC | Recall @ 1% FPR | Precision@1000 | F1 | ECE |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `baf` | `xgboost` | `cuda` | `0.014746` | `0.1984` | `0.8954` | `0.2507` | `0.3070` | `0.2838` | `0.0032` |
-| `paysim` (`realtime`) | `lightgbm` | `cpu` | `0.004196` | `0.9980` | `0.9991` | `0.9983` | `1.0000` | `0.9989` | `0.0000` |
-| `ieee_cis` | `lightgbm` | `cpu` | `0.034804` | `0.5163` | `0.8977` | `0.4450` | `0.8630` | `0.4270` | `0.0039` |
-| `ibm_aml` | `lightgbm` | `cpu` | `0.002044` | `0.3836` | `0.9747` | `0.7159` | `0.5700` | `0.4425` | `0.0005` |
-| `ibm_aml` | `stacked_ensemble` | `cpu` | `0.002044` | `0.3504` | `0.9823` | `0.7306` | `0.4740` | `0.3939` | `0.0005` |
-
-See [`REPORT.md`](REPORT.md), [`MODEL_CARD.md`](MODEL_CARD.md), and [`LEAKAGE_NOTES.md`](LEAKAGE_NOTES.md) for full metrics, fairness slicing, pattern-level AML results, and leakage controls.
-
-### 2. Distributed Enterprise Production (PostgreSQL + Redis + Celery)
-
-```bash
-# 1. Configure production environment
-cp .env.example .env
-# Set DATABASE_URL=postgresql+asyncpg://aegis:PASSWORD@host:5432/aegis
-# Set CELERY_BROKER_URL=redis://host:6379/0
-# Set REDIS_URL=redis://host:6379/1
-# Set AUDIT_SIGNING_KEY_PATH=C:/Users/<you>/.aegis/audit_ed25519.pem (see "Audit signing key" below)
-
-# 2. Apply database migrations
-python scripts/migrate_database.py
-
-# 3. Start Celery worker fleet
-cd apps/api
-celery -A app.worker.celery_app.celery worker --loglevel=info --concurrency=4
-
-# 4. Start FastAPI gateway
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
-
-# 5. Build and launch Next.js web application
-cd apps/web
-npm run build
-npm run start -- -p 3000
-```
-
-### Audit signing key (Ed25519)
-
-The audit chain is always SHA-256 hash-linked, but Ed25519 signatures are only added when a signing key is configured. Without a key, `GET /api/v1/audit/verify` reports `signing.signing_configured: false`, `signed_events: 0`, and checkpoints are anchored but **unsigned** (`"signed": false`). The console labels them "unsigned" rather than claiming a signed seal.
-
-Generate the private key **outside the repository** and keep it out of git and the database:
-
-```powershell
-# Windows PowerShell — writes only to your profile, never to the repo.
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.aegis" | Out-Null
-python -c "from cryptography.hazmat.primitives import serialization as s; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey as K; open(r'%USERPROFILE%\.aegis\audit_ed25519.pem','wb').write(K.generate().private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption()))"
-```
-
-Then configure the gateway via gitignored `.env` / environment variables:
-
-```bash
-AUDIT_SIGNING_KEY_PATH=C:/Users/<you>/.aegis/audit_ed25519.pem
-AUDIT_SIGNING_KEY_ID=aegis-local-2026-01        # optional but recommended
-# For key rotation only: map of historical key_id -> public key PEM/b64 (JSON).
-AUDIT_PUBLIC_KEYS_PATH=C:/Users/<you>/.aegis/audit_public_keys.json
-```
-
-Restart the gateway and confirm `GET /api/v1/audit/verify` now reports `signing_configured: true`, new entries increment `signed_events`, and `POST /api/v1/audit/checkpoints` returns `"signed": true`. To rotate: stop signing with the old key, add its public key to `AUDIT_PUBLIC_KEYS_PATH`, then set a new `AUDIT_SIGNING_KEY_ID`/key. Never commit the private key, and never paste it into logs or the database.
-
-### 3. Docker Compose Stack (`8` Services + Optional Prometheus Profile = `9`)
-
-```powershell
-# Configure non-default production secrets (never use .env dev defaults in production)
-$env:ENVIRONMENT="production"; $env:DEBUG="false"
-$env:DB_USER="aegis"; $env:DB_PASSWORD="<strong-pg-password>"; $env:DB_NAME="aegis"
-$env:SECRET_KEY="<unique-48-char-secret>"
-$env:AEGIS_PII_MASK_SALT="<unique-pii-mask-salt>"
-
-# Validate config, build images (python:3.13-slim + node:22-alpine), and start stack
-docker compose config --quiet
-docker compose up -d --build
-
-# Verify migrate (Exited 0) and postgres, redis, api, worker, beat, web all report (healthy)
-docker compose ps -a
-```
-
-**Optional TimescaleDB shadow store (Phase 2, off by default).** The base
-Compose stack keeps `pgvector/pgvector:pg16`. To run against the TimescaleDB HA
-image (which also ships pgvector) with its own `timescale_data` volume, add the
-override and migrate:
-
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.timescale.yml up -d postgres
-python scripts/migrate_database.py --target head   # creates the guarded shadow hypertable at 0010
-python scripts/timescale_backfill.py --org-id <tenant-uuid>   # chunked/resumable backfill + parity summary
-```
-
-`transactions` remains the source of truth; `TIMESCALE_ENABLED` and
-`TIMESCALE_READS_ENABLED` default to `false`, and API reads are not cut over to
-the hypertable. See `docs/v3/evidence/2026-12-17-timescale-phase2.md` for the
-verified scope and `docs/v3/MIGRATION_PLAN.md` for rollback.
-
-**Optional Redis online feature store (Phase 3, off by default).** With Redis
-running and the outbox consumer active, set `EVENT_OUTBOX_ENABLED=true`,
-`EVENT_OUTBOX_TRANSACTION_ENABLED=true` and `REDIS_FEATURES_ENABLED=true` to
-project `transaction.ingested` events into versioned per-entity hashes under
-`aegis:feat:{org}:{entity}:v1` (1 h/24 h velocity, pass-through, device and geo
-state, TTL). `REDIS_FEATURES_READS_ENABLED=true` only marks fresh reads
-`usable_for_scoring`; **scoring still uses the batch pipeline** and is not cut
-over to Redis. Inspect freshness/lag via `/api/v1/system/pipeline-health`
-(`services.feature_store`) or:
-
-```powershell
-python scripts/redis_features.py status
-python scripts/redis_features.py read --org-id <tenant-uuid> --entity-id <account-id>
-python scripts/redis_features.py clear --org-id <tenant-uuid> --yes   # bounded SCAN
-```
-
-Stale/missing/schema-mismatch/unavailable states are explicit and never
-reported as fresh. See `docs/v3/evidence/2026-12-17-redis-features-phase3.md`
-for the verified scope and `docs/v3/MIGRATION_PLAN.md` §3 for rollback.
-
----
-
-## 🧭 Detection Threshold Configuration
-
-Detection thresholds live in `config/detection_thresholds.yaml` (single source of truth). Resolution precedence is:
-
-1. **Explicit environment / `Settings` override** (e.g. `GEO_MAX_SPEED_KMH`, `SHARED_IP_ALLOWLIST`) — wins when set.
-2. **`config/detection_thresholds.yaml`** — used by `P0Config`, `TemporalAnalysisEngine`, `GraphIntelligenceV2`, and P1/P2 signals.
-3. **Code fallback** — only for a missing YAML key, so a partial config still boots.
-
-Point `AEGIS_DETECTION_CONFIG` at an alternate YAML file to test or deploy a different policy bundle.
-
----
-
-## 🌐 XRP Ledger (XRPL) International Payment Connector
-
-AEGIS includes a cross-border payment connector (`ml/ingestion/xrpl_adapter.py` + `apps/api/app/services/xrpl_ingestor.py`) powered by pinned `xrpl-py==5.2.1` to ingest validated `Payment` transactions (`tesSUCCESS`, partial-payment-safe via `meta.delivered_amount`) into the standard preprocessing pipeline.
-
-- **Network & Transport:** Defaults to XRPL **Testnet** (`XRPL_NETWORK=testnet`); switch to **Mainnet** via `.env` (`XRPL_NETWORK=mainnet`, or custom `XRPL_RPC_URL` / `XRPL_WS_URL`). Supports `poll` (JSON-RPC `account_tx` with per-account DB cursor resumption in `xrpl_account_cursors` and transaction-hash deduplication) and `subscribe` (WebSocket stream with exponential reconnect/rate-limit backoff).
-- **Currency & Precision:** Avoids mixing incompatible currencies in `amount` (`XRPL_CURRENCY_MODE=xrp_only` drops IOUs cleanly; `convert` converts issued-token `Decimal` amounts to `XRPL_REFERENCE_CURRENCY` using `XRPL_CONVERSION_RATES_JSON`).
-- **Country Metadata:** Optional `source_country` and `destination_country` fields (configured via `XRPL_ACCOUNT_COUNTRY_MAP_JSON` or custom mappings) are sanitized and persisted in `Transaction.metadata_json`, **but are stored for audit/display only and are not yet used in risk scoring**.
-- **Domain-Aware Scoring & Thresholds:** Existing ML engines remain untouched. For XRPL accounts, **Temporal and Graph signals act as the primary scoring anchor**, while the non-XRPL supervised `ChampionDetector` score is flagged separately as an advisory signal (`xrpl_domain_scoring.supervised_advisory_score`). In `poll` mode, `Alert` and `Case` records are created only when scores meet `XRPL_ALERT_RISK_THRESHOLD` (default `60.0`) and `XRPL_CASE_RISK_THRESHOLD` (default `80.0`); `subscribe` mode currently persists validated payments without running scoring or threshold alerting.
-- **Control Endpoints:** `POST /api/v1/xrpl/start`, `POST /api/v1/xrpl/stop`, and `GET /api/v1/xrpl/status` (mounted under `/api/v1/xrpl`).
-
----
-
-## 🧪 Testing & Verification
-
-Run the full automated test suite:
-
-```bash
-python -m pytest -v --tb=short
-```
-
-The comprehensive test suite covers:
-- PostgreSQL 16 schema parity, async migrations, and concurrent audit writers (`tests/test_postgresql_integration.py`).
-- Distributed worker leases, transactional outbox recovery, cancellation, and bounded loading (`tests/test_distributed_jobs.py`).
-- Ed25519 audit signatures, key rotation, tampering detection, and offline manifest verification (`tests/test_signed_audit_trail.py`).
-- Scientific ML rigor, multi-seed baselines, calibration, XAI fidelity, and drift monitoring (`tests/test_ml_rigor.py`).
-- Security hardening, rate limiting, RBAC user provisioning, path traversal defenses, and Prometheus metrics (`tests/test_security_and_observability.py`).
-- Automated backup/restore snapshot verification and concurrency load testing (`tests/test_backup_and_load.py`).
-
-Execute the offline cryptographic audit manifest verifier:
-
-```bash
-python scripts/verify_audit_manifest.py --manifest /path/to/audit_manifest.json
-```
-
-Execute the scientific validation benchmark across 3 seeds:
-
-```bash
-python scripts/run_scientific_validation.py --seeds 42 123 999
-```
-
-Compare `V2.0` (52 features) vs `V2.1` (76 P0 features) with validation-calibrated thresholds:
-
-```bash
-python scripts/evaluate_v21_comparison.py --seed 42 --target-fpr 0.01
-```
-
----
-
-## 🛡️ Fraud Coverage & Roadmap
-
-See [`docs/FRAUD_COVERAGE.md`](docs/FRAUD_COVERAGE.md) for full standalone specification, [`docs/ROADMAP.md`](docs/ROADMAP.md) for milestone ordering (`v2.1`–`v2.3`), [`docs/issues/`](docs/issues/) for backlog issues, and [`docs/PRIVACY_NOTES.md`](docs/PRIVACY_NOTES.md) for telemetry PII masking rules.
-
-AEGIS combines deterministic temporal/graph rules, calibrated tabular ML (`ml/supervised/champion.py`), topology intelligence (`ml/graph/intelligence_v2.py`), and missing-evidence-aware abstention (`ml/fusion/engine_v2.py`).
-
-### Coverage Progression (`v2.0.0` Baseline vs `v2.1.0` P0 vs Planned)
-
-| Fraud Typology | `v2.0.0` Coverage | `v2.1.0` (P0) Status | Engine / Signal Source |
-| :--- | :--- | :--- | :--- |
-| Classic rapid passthrough mule | Covered (lifetime ratio `[0.85, 1.15]`) | Hardened (exact float `[0.850, 1.150]`) | `TemporalAnalysisEngine.analyze_rules` |
-| Aged dormant-turned-mule (diluted lifetime history) | Gap | **Implemented (`F5`)** (`WINDOWED_PASSTHROUGH`, `24h`/`7d` + baseline Z-score) | `ml/features/p0_signals.py`, `ml/temporal/engine.py` |
-| Account Takeover (ATO) balance sweep | Gap | **Implemented (`F1`)** (`balance_drain_ratio_max`, explicit `PRE_TX`/`POST_TX` semantics, new device / channel switch) | `ml/features/p0_signals.py`, `ml/temporal/engine.py` |
-| Geo-impossible travel / ATO sweep | Gap | **Implemented (`F2`)** (`GEO_IMPOSSIBLE_TRAVEL`, `ATO_GEO_SWEEP`, Haversine km/h >= 900 + normalized city lookup) | `ml/features/p0_signals.py`, `ml/temporal/engine.py` |
-| Micro-probe -> large cashout spike | Gap | **Implemented (`F3`)** (`MICRO_PROBE_SPIKE`, `np.searchsorted` + monotonic deque $O(N \log N)$) | `ml/features/p0_signals.py`, `ml/temporal/engine.py` |
-| Shared IP botnet / emulator farm | Gap (device-only) | **Implemented (`F16`)** (`SHARED_IP_FARM`, 1h sliding window, RFC1918/CGNAT/allowlist exclusion) | `ml/graph/engine.py`, `ml/graph/intelligence_v2.py` |
-| Multi-hop laundering loops (>= 3 hops) | Covered | Covered (`cycles_3plus`, excludes 2-node `A <-> B` pairs) | `ml/graph/intelligence_v2.py` |
-| Missing telemetry & cold-start accounts | Partial (`graph` only, `temporal >= 2`) | **Implemented (`P0`)** (`tx_count < 3` marks `temporal` & `graph` `informative=False`, `has_*_telemetry` flags) | `ml/features/p0_signals.py`, `pipeline_orchestrator.py` |
-| Multi-session threshold smurfing / co-beneficiary / peel chains | Gap | **Implemented (`F4`, `F6`–`F15`)** (V2.2 `P1`/`P2` causal signals + rules) | `ml/features/p1_p2_signals.py`, `ml/temporal/engine.py`, `ml/graph/engine.py` |
-
-### Feature & Typology Catalogue (`F1`–`F16`)
-
-| ID | Signal / Typology | Priority | Implementation / Scope |
-| :--- | :--- | :--- | :--- |
-| `F1` | **Account Takeover (ATO) -> Full Balance Sweep** (`balance_drain_ratio_max`) | **P0 (Done)** | `PRE_TX` default semantics (`amount / account_balance`); configurable `POST_TX`; pairs with new device or 1h channel switch (`ATO_BALANCE_DRAIN`). |
-| `F2` | **Geo-Impossible Travel** (`geo_max_implied_kmh`) | **P0 (Done)** | Canonical city lookup + `lat,lon` parser; spherical Haversine velocity (`>= 900 km/h`); sets `geo_unresolved_location_flag=1.0` instead of false alarms on unknown towns. |
-| `F3` | **Micro-Probing / Card Testing -> Big Hit** (`probe_then_spike_ratio`) | **P0 (Done)** | Outbound `<= 25` followed within 1h by `>= 20x` spike (`>= 500`); vectorized `np.searchsorted` + deque ($O(N \log N)$). |
-| `F4` | **SIM-Swap / Credential Reset -> Night Cash-Out** | **P0 (Done)** | Device change + first-time `beneficiary_id` + `00:00–05:00` transfer surge (`SIM_SWAP_NIGHT_CASHOUT`, `new_device_new_beneficiary_flag`). |
-| `F5` | **Aged Mule / "Masked History" Laundering** (`24h`/`7d` + baseline Z-score) | **P0 (Done)** | Core-field-only detection of sudden passthrough bursts (`WINDOWED_PASSTHROUGH`) diluted in lifetime ratios. |
-| `F6` | **Co-Beneficiary Mule Syndicate** | **P1 (Done)** | Multiple unrelated senders (`> 5`) with `shared_device_accounts = 0` funnelling to 1 `beneficiary_id`. |
-| `F7` | **Sub-Rule Micro-Smurfing (`< 2,000`)** | **P1 (Done)** | Low-CV repeated transfers (`CV < 0.08`, exact amounts below the legacy `2000..9999` structuring window). |
-| `F8` | **Cross-Currency FX Arbitrage / Layering Hop** | **P1 (Done)** | Rapid inbound `USD` -> outbound `EUR`/`GBP`/`INR` within `<= 2h` using FX-normalized passthrough ratios. |
-| `F9` | **Shell Merchant Collusion / Cash-Out Proxy** | **P1 (Done)** | High volume concentration (`merchant_hhi > 0.70`) + high-ticket off-peak settlements. |
-| `F10` | **Vishing / Social-Engineering Guided Transfer** | **P1 (Done)** | Known `device_id`/`location` combined with ascending step-up amounts to a novel `beneficiary_id`. |
-| `F11` | **Card BIN Brute-Force Enumeration** | **P1 (Done)** | Sub-10s multi-account sequential attempts originating from a single `ip_address` or `device_id`. |
-| `F12` | **Synchronized "Batch Drop" Syndicate** | **P2 (Done)** | Tight cross-account timestamp synchronization (`std(ts) < 120s`) across `/24` IP subnet cohorts. |
-| `F13` | **Split-Hop Peel Chain (`A -> B -> C -> D`)** | **P1 (Done)** | Monotonic 5–15% decay (`0.85 <= hop_out/hop_in <= 0.98`) across `>= 3` directed hops within `6h` when closed cycles are absent. |
-| `F14` | **Circular Loan-Repayment / Wash Trading Loop** | **P2 (Done)** | High `reciprocity_ratio > 0.80` + high turnover with near-zero `net_flow`. |
-| `F15` | **Credit Card Refund / Chargeback Bust-Out** | **P2 (Done)** | Credit-limit burst followed by `REFUND`/`REVERSAL` flows across alternative channels. |
-| `F16` | **Shared IP Subnets Without Device Reuse (Emulator Farm)** (`shared_ip_accounts_1h`) | **P0 (Done)** | Correlates `>= 3` distinct accounts per eligible public IP within 1h; skips RFC1918, `100.64.0.0/10` CGNAT, and `SHARED_IP_ALLOWLIST`. |
-
-### Edge Cases, False-Positive Controls & Adversarial Threat Model
-
-- **Edge Cases & False-Positive Controls:**
-  - **Carrier CGNAT & Office NAT (`F16`):** Private IPs (`10.x`, `172.16.x`, `192.168.x`), carrier CGNAT (`100.64.0.0/10`), and explicitly configured enterprise NATs (`SHARED_IP_ALLOWLIST`) never generate `SHARED_IP_FARM` alerts.
-  - **Location String Variance (`F2`):** `"Mumbai"` and `"Mumbai, IN"` normalize to identical coordinates (`0.0 km/h`); unmapped rural towns raise `geo_unresolved_location_flag=1.0` without triggering impossible travel.
-  - **Legitimate Payroll & Bill-Splitting (`GraphIntelligenceV2`):** High counterparty repeat ratios discount asymmetric hub penalties; 2-node reciprocal pairs (`A <-> B`) are excluded from 3+-hop circular ring alerts.
-  - **Cold-Start & Missing Columns:** Accounts with `< COLD_START_MIN_TX` (`3`) transactions mark `is_cold_start=1.0` and set `temporal_rules` & `graph_intelligence_v2` `informative=False` for `EvidenceFusionV2` abstention. Optional telemetry columns preserve explicit `has_*_telemetry` presence flags instead of fabricating zero-value anomalies.
-- **Adversarial Threat Model & Integrity Controls:**
-  - *Strict `as_of` Causality:* Feature extractors (`FeatureExtractorV2`, `FeatureExtractorV21`) and temporal rules (`TemporalAnalysisEngine.analyze_rules`) accept explicit `as_of` timestamps so future events never leak into historical baselines.
-  - *DB Telemetry Persistence:* Upload ingestion (`apps/api/app/services/ingestion.py`) stores optional enrichment fields (`device_id`, `ip_address`, `location`, `country`, `channel`, `merchant_id`, `beneficiary_id`, `account_balance`) in `Transaction.metadata_json` and `transaction_loader.py` reconstructs them for asynchronous re-investigations.
-  - *CSV Formula Injection Defense:* `apps/web/src/lib/sanitize.ts` (`sanitizeCsvCell`) neutralizes spreadsheet prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) on CSV export; `ml/preprocessing/csv_parser.py` (`sanitize_csv_cell`) applies the same rule to text/identifier columns inside `DataQualityPipeline` before analysis and DB persistence. Numeric columns (`amount`, `account_balance`) are deliberately left untouched.
-
-### Evaluation Strategy & Layer Responsibility Matrix
-
-- **Evaluation Protocol (`scripts/evaluate_v21_comparison.py`, `scripts/evaluate_real_world_v2.py`):**
-  - Strictly chronological, entity-disjoint train/validation/test splits (`verify_temporal_entity_split`).
-  - Operating thresholds calibrated on validation sets via target FPR (`select_threshold_for_fpr`) — never hardcoded to `0.5`.
-  - Reported metrics: **PR-AUC** (primary for class imbalance), **ROC-AUC**, **Recall @ FPR <= 1%**, **False Positives per 1,000 legit accounts**, **Recall @ Precision >= 80%**, **Precision@10**, **Brier score**, and **ECE**.
-  - On the external OpenML ULB credit-card transaction benchmark (`docs/evaluation/release_metrics_summary.json`), `sup_xgboost_reg` achieved `ROC-AUC = 0.9788` / `PR-AUC = 0.7699` and `sup_random_forest_d8` achieved `PR-AUC = 0.7820` (`graph_and_sequence_applicable = false`, single-transaction prediction unit).
-  - **Benchmark honesty (synthetic `seed=42`):** V2.1 (76) `PR-AUC = 0.9871`, identical to V2.0 (52) `0.9871`; V2.2 (103) is `0.9861`. No real-bank dataset has been evaluated. The deployed champion artifact remains V2.0 (52 features, schema `2.0.0`). `fusion_abstention_v2` reports its in-distribution scope (`0/217` abstained) plus a separate forced-OOD stress row (`217/217` abstained); the latter is a gate check, not a live cross-generator shift measurement.
-
-| Layer | Module | Primary Role | Missing / Sparse Data Behavior |
-| :--- | :--- | :--- | :--- |
-| **Temporal Rules** | `ml/temporal/engine.py` | Fast, deterministic pattern reason codes (`RAPID_PASSTHROUGH`, `WINDOWED_PASSTHROUGH`, `ATO_BALANCE_DRAIN`, `GEO_IMPOSSIBLE_TRAVEL`, `MICRO_PROBE_SPIKE`) | Marks `informative=False` when `tx_count < 3`; disables optional rules when `has_*_telemetry == 0`. |
-| **Graph Intelligence** | `ml/graph/engine.py`, `ml/graph/intelligence_v2.py` | Multi-hop rings (`>= 3`), fan-in/out hubs with repeat-ratio discounts, device clusters, `SHARED_IP_FARM` | Excludes CGNAT/private/allowlisted IPs; `topology_informative=False` when `tx_count < 3` or degree `< 3`. |
-| **Supervised ML** | `ml/supervised/champion.py` (`FeatureExtractorV2` / `V21`) | Calibrated non-linear interaction scoring across `52` (V2.0) or `76` (V2.1) causal features with TreeSHAP attribution | Flags `ood_detected` on domain shift; schema-versioned artifacts preserve `v2.0.0` compatibility. |
-| **Evidence Fusion** | `ml/fusion/engine_v2.py` | Aggregates calibrated/supporting signals weighted by `informative` state, confidence, and conflict | Triggers `ABSTAIN_HUMAN_REVIEW` when primary OOD/degraded or supporting coverage is insufficient. |
-
----
-
-## 📑 Enterprise Documentation Suite
-
-- [Production Release Gate (`v2.0.0`)](docs/RELEASE_GATE.md) — Gate A–D verdicts, verification matrix, and regression evidence (`242/242` passed).
-- [Final Release Evidence Index](docs/FINAL_RELEASE_EVIDENCE.md) — Complete artifact & report ledger for `v2.0.0`.
-- [Final Security Audit](docs/FINAL_SECURITY_AUDIT.md) — `PyJWT`, `Next.js 16.5`, SSRF/CSP hardening, `bandit`/`semgrep`/`gitleaks`/`trivy`/`pip-audit`/`npm audit --omit=dev` & HTTP DAST probe.
-- [External Generalization & Calibration Report](docs/EXTERNAL_GENERALIZATION_REPORT.md) — ULB Credit Card validation, GNN post-hoc calibration, `V4->V3.1` shift & OOD abstention.
-- [Browser E2E Verification Report](docs/BROWSER_E2E_REPORT.md) — Playwright Chromium verification across auth, RBAC, CSV upload, investigations, graph, models & audit.
-- [Reliability & Endurance Report](docs/RELIABILITY_TEST_REPORT.md) — 7-service Compose health, `0.0` cross-env parity, bounded load test & SIGKILL recovery.
-- [Release Notes V2](docs/RELEASE_NOTES_V2.md) — V2 summary, model alignment, Compose hardening, and upgrade guidance.
-- [Owner Actions Required](docs/OWNER_ACTIONS.md) — External Kaggle datasets (`IBM AML`/`PaySim`/`Elliptic`/`IEEE-CIS`), S3 Object Lock WORM setup & CI `trivy image`.
-- [Production Readiness Audit](docs/PRODUCTION_READINESS_AUDIT.md) — Baseline defect identification & audit register.
-- [Production Readiness Report](docs/PRODUCTION_READINESS_REPORT.md) — Comprehensive executive summary & verification matrix.
-- [System Architecture](docs/ARCHITECTURE.md) — Detailed runtime topology, sequence diagrams, and detection layers.
-- [Database Guide](docs/DATABASE_GUIDE.md) — Schema models, indexes, connection pooling, and Alembic migrations.
-- [Distributed Worker Architecture](docs/DISTRIBUTED_WORKER_ARCHITECTURE.md) — Celery, Redis, outbox, and lease mechanics.
-- [Audit Integrity Design](docs/AUDIT_INTEGRITY_DESIGN.md) — Ed25519 signing, canonical schema v2, and anchoring.
-- [API Reference](docs/API_REFERENCE.md) — Complete v1 REST API specifications.
-- [Threat Model & Security](docs/THREAT_MODEL.md) — STRIDE security analysis and defense matrix.
-- [Security Assessment](docs/SECURITY_ASSESSMENT.md) — Internal vulnerability audit and findings.
-- [Model Cards](docs/MODEL_CARDS.md) — Specifications for all active and baseline ML models.
-- [Dataset Provenance](docs/DATASET_PROVENANCE.md) — Anti-leakage splitting and dataset cards.
-- [Experimental Results](docs/EXPERIMENTAL_RESULTS.md) — Baseline benchmarks, calibration, and layer ablations.
-- [Research Methodology](docs/RESEARCH_METHODOLOGY.md) — Scientific protocol and anti-fabrication mandate.
-- [Operations Runbook](docs/OPERATIONS_RUNBOOK.md) — Alert triaging, worker scaling, and operational procedures.
-- [Backup & Disaster Recovery](docs/BACKUP_RECOVERY.md) — Backup procedures, PITR, and recovery drills.
-- [Performance Report](docs/PERFORMANCE_REPORT.md) — Latency percentiles, throughput, and load testing.
-- [Known Limitations](docs/KNOWN_LIMITATIONS.md) — Honest status register of remaining boundaries.
-- [Engineering Changelog](docs/CHANGELOG.md) — Chronological history of all architectural upgrades.
-- [Claims Register](docs/CLAIMS_REGISTER.md) — Verification status of all public capability claims.
+- **Team Wandenreich** · FireWall Zero · FZ-02 · Vishwakarma Institute of Technology, Pune — INCURSION 2027 (MuleTrace India: Uncovering Coordinated Mule-Account Networks and Suspicious Money Trails).
+- **Licence:** no `LICENSE` file is present in the repository yet; the owner should add one before making the repository public.
+- **Research prototype disclaimer:** AEGIS is a research and demonstration prototype. It is not a production or banking-grade system, has not been validated on real customer or UPI/NEFT data, and does not make autonomous customer decisions. PaySim scores are inflated by a simulator artifact; BAF, IEEE-CIS and IBM AML detection quality is modest. All Round 2 data is synthetic (`SYN-`), and every screenshot/recording comes from the locally running application.
+- **Contact / repo:** `https://github.com/rohan1252030019-netizen/aegis-fraud-detection`

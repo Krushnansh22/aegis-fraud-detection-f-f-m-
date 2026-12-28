@@ -1,0 +1,19 @@
+{
+ "org_id": "7672ffb0-2dcc-444c-94bb-51b0b8a5a638",
+ "status": "OPERATIONAL",
+ "enabled": true,
+ "dataset": "paysim",
+ "synthetic_dataset": true,
+ "alert_policy_enabled": true,
+ "alert_threshold": 60.0,
+ "deep_trigger_enabled": false,
+ "deep_trigger_threshold": 80.0,
+ "counts": {
+  "SCORED": 36
+ },
+ "total_decisions": 36,
+ "flagged": 6,
+ "alerts_created": 6,
+ "deep_jobs_triggered": 0,
+ "review_notice": "Continuous ML outputs are analyst-review indicators, not automated decisions."
+}
