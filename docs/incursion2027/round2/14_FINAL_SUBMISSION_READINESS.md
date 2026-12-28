@@ -1,19 +1,19 @@
 # 14 — Final Submission Readiness
 
 **Date:** 28 Dec 2026 (IST evening) · **Deadline:** 31 Dec 2026, 23:59 IST · **Round 2 evaluation:** 1–5 Jan 2027 · **Top 50:** 6 Jan 2027 · **Grand Finale:** 30–31 Jan 2027.
-**Scope:** AEGIS v3, branch `fix/audit-findings-v1` @ `00c1c70` + local Round 2 changes (not committed).
+**Scope:** AEGIS v3, `main` @ `c6dbc5e` (PR #4 merging `ee63b82` from `fix/audit-findings-v1`, pushed 28 Dec 2026) + untracked local raw clips / `.runtime/`.
 
 ---
 
 ## 1. Verdict
 
-> ## **READY TO SUBMIT — after owner-only actions O1–O4 (push repo, upload video, submit form).**
+> ## **READY TO SUBMIT — repo is pushed; remaining owner-only actions are O3–O4 (upload video, submit form).**
 >
 > No blocking defect remains in the environment-completable deliverables. The package is honest about its ceiling: **"Conditional Staging Ready — verified local candidate"**, **not** production or banking-grade, **not deployed**, synthetic/public data only.
 
-**What is fully done and verified here:** 4:30 silent 1080p30 H.264 MP4 (real recorded run, technical verification passed), raw clips, SRT + English (596 words) + Hinglish scripts, 8 canonical + 19 full-run screenshots, 6 architecture PNGs + editable sources, 11-slide updated PPTX + outline (Round 1 deck untouched), 14 documents + README index, rewritten root README v3.0.0 (20 sections), 17 runtime-verification JSONs, test logs (frontend 69/69; backend 44 passed in 7 files; 1 file timed out on this host — disclosed), secret scan PASS (890 files, 0 findings), recording/build logs and scripts.
+**What is fully done and verified here:** 4:30 silent 1080p30 H.264 MP4 (real recorded run, technical verification passed), raw clips, SRT + English (596 words) + Hinglish scripts, 8 canonical + 19 full-run screenshots, 6 architecture PNGs + editable sources, 11-slide updated PPTX + outline (Round 1 deck untouched), 14 documents + README index, rewritten root README v3.0.0 (20 sections) pushed to `main` (commit `ee63b82`, merge `c6dbc5e`, PR #4), 18 runtime-verification JSONs, test logs (frontend 69/69; backend 44 passed in 7 files; 1 file timed out on this host — disclosed), secret scan PASS (890 files, 0 findings), recording/build logs and scripts.
 
-**What only the owner can do:** approve & push the repo (nothing committed/pushed), upload the MP4, submit the form, and optionally record a human voice-over.
+**What only the owner can do:** upload the MP4 to the submission form, submit the form, and optionally record a human voice-over. (The repository push is done: commit `ee63b82`, merged to `main` as `c6dbc5e` via PR #4 on 28 Dec 2026.)
 
 ## 2. Deliverables checklist (all present in `docs/incursion2027/round2/`)
 
@@ -66,10 +66,10 @@
 
 | Risk / gap | Severity | Disclosure |
 | :--- | :--- | :--- |
-| Repository not pushed yet | **High if forgotten** — judges need the GitHub link | Owner action O1; tracker + form answers flag it |
-| `ml/models/threat_memory/threat_patterns.json` modified by the running app (synthetic demo case patterns) | Medium | `12_GITHUB_READINESS_REPORT.md` §1 — owner should revert or intentionally keep |
-| Final MP4 57.49 MiB (> GitHub 50 MiB soft warning) + 78.2 MiB raw clips | Medium (repo hygiene) | §4 of the GitHub report — commit MP4 or use Release; never add raw clips |
-| `.runtime/` not covered by `.gitignore` as a directory | Medium (accidental staging risk) | `git add` plan avoids `-A`; recommend adding `.runtime/` to `.gitignore` |
+| ~~Repository not pushed yet~~ **Resolved 28 Dec 2026** | None - pushed to `main` (commit `ee63b82`, merge `c6dbc5e`, PR #4) | GitHub repo URL |
+| `ml/models/threat_memory/threat_patterns.json` runtime delta | **Resolved** - reverted before commit; delta saved untracked at `.runtime/round2_demo/threat_patterns_runtime_delta_2026-12-28.patch` | `12_GITHUB_READINESS_REPORT.md` §1 |
+| Final MP4 57.49 MiB (> GitHub 50 MiB soft warning) + 78.2 MiB raw clips | **Handled** - MP4 committed (GitHub printed a >50 MiB warning only); raw clips excluded from git and listed in `.gitignore` | `12_GITHUB_READINESS_REPORT.md` §4 |
+| `.runtime/` and `video/raw_clips/` | **Resolved** - both added to `.gitignore`; never staged | `.gitignore`, `12_GITHUB_READINESS_REPORT.md` §2 |
 | Model registry DEGRADED in this runtime; PaySim metadata findings; composite/GNN NOT_RECOMPUTED | Medium (model risk) | Shown in video, Models/Health screenshots, `04`, `10`, README §16, `docs/v3/KNOWN_LIMITATIONS.md` |
 | PaySim inflated scores | Medium | On-screen warnings in Live Scoring/Models + docs (BAF ≈ 0.20, IEEE-CIS ≈ 0.52, IBM AML ≈ 0.38 PR-AUC) |
 | One backend test file timed out on this host | Low | `TEST_SUMMARY.md` — 44 passed counted; simulator path verified live in the recording |
@@ -83,14 +83,14 @@
 
 | # | Action | Details | Done? |
 | :--- | :--- | :--- | :--- |
-| **O1** | **Approve & push the repository** | Follow `12_GITHUB_READINESS_REPORT.md` §4: review diff → decide on `threat_patterns.json` → `git add README.md docs/incursion2027/round2` → `git reset -- docs/incursion2027/round2/video/raw_clips` → commit → `git push origin fix/audit-findings-v1` | ☐ |
-| **O2** | **Decide MP4 in git vs Release** | 57.49 MiB is under GitHub's 100 MiB limit (warning >50 MiB); alternatively attach to a Release and link it | ☐ |
+| **O1** | ~~Approve & push the repository~~ **DONE 28 Dec 2026** | Commit `ee63b82` on `fix/audit-findings-v1`, PR #4 merged to `main` as `c6dbc5e`; `raw_clips/` and `.runtime/` excluded and ignored; `threat_patterns.json` runtime delta reverted | Done |
+| **O2** | ~~Decide MP4 in git vs Release~~ **DONE 28 Dec 2026** | MP4 (57.49 MiB) committed in git (under the 100 MiB limit; >50 MiB warning only); raw WebM clips stay local | Done |
 | **O3** | **Upload the video** to the form / Drive and copy the URL into `13_FINAL_SUBMISSION_ANSWERS.md` §A | File: `docs/incursion2027/round2/video/AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4` | ☐ |
 | **O4** | **Submit the form** before **31 Dec 2026, 23:59 IST** | Use `13_FINAL_SUBMISSION_ANSWERS.md`; leave "live deployment link" blank / "not deployed (local prototype)" | ☐ |
 | O5 (optional) | Record a human voice-over from `06_ENGLISH_VOICEOVER_SCRIPT.md` | Only a human voice; no AI speech. If the form accepts narrated video and you mux audio, re-run `verify_video.py` | ☐ |
-| O6 (optional) | Add `LICENSE`, add `.runtime/` to `.gitignore`, move/delete the stray `--output` item | Repo hygiene | ☐ |
+| O6 (optional) | Add `LICENSE`; move/delete the stray `--output` item | `.runtime/` and `video/raw_clips/` were added to `.gitignore`; LICENSE and `--output` remain optional owner cleanup | Open (optional) |
 | O7 | Verify on GitHub after push: README renders, links to `docs/incursion2027/round2/` work, video/screenshots display; check any upload size limit on the form | 29–30 Dec | ☐ |
 
 ## 6. Final recommendation
 
-**Submit.** The Round 2 package is complete, internally consistent, and deliberately conservative about every claim. The video is a real, verified screen recording of the running application on deterministic synthetic data; the degraded, disabled and unsigned parts are shown on screen rather than hidden; the numbers in the docs trace to raw JSON evidence; and the repository hygiene plan keeps secrets and large raw clips out of git. The only reasons not to submit are owner-side logistics (push, upload, form) — none of which require further engineering work.
+**Submit.** The Round 2 package is complete, internally consistent, and deliberately conservative about every claim. The video is a real, verified screen recording of the running application on deterministic synthetic data; the degraded, disabled and unsigned parts are shown on screen rather than hidden; the numbers in the docs trace to raw JSON evidence; and the repository hygiene plan keeps secrets and large raw clips out of git. The only reasons not to submit are owner-side logistics (video upload, form submission) — none of which require further engineering work.

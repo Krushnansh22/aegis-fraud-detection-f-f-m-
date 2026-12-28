@@ -122,7 +122,7 @@ Secret scan 0 findings (re-run for Round 2), Bandit/Ruff SAST 0, pip-audit 0, np
 Deploy to an isolated staging host with managed secrets, TLS/reverse proxy and restrictive origins; rehearse backup/restore with off-site/WORM storage and measure RPO/RTO; align model artifacts; run load/security reviews.
 
 **Q36. Is the repository published, and where is the live link?**
-The repo is `github.com/rohan1252030019-netizen/aegis-fraud-detection`; Round 2 changes are in the local working tree awaiting owner approval to commit/push. There is no live deployment link: the brief marks it optional "if available", and none exists — we do not present localhost or tunnels as a deployment.
+The repo is `github.com/rohan1252030019-netizen/aegis-fraud-detection`; Round 2 changes were pushed to `main` on 28 Dec 2026 (commit `ee63b82`, merge `c6dbc5e`, PR #4). There is no live deployment link: the brief marks it optional "if available", and none exists — we do not present localhost or tunnels as a deployment.
 
 ---
 

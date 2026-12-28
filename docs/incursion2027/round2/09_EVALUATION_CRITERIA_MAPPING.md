@@ -58,7 +58,7 @@
 | **What the judges should see** | A GitHub-ready repository with source, README setup, description, stack, features and a complete Round 2 deliverable tree |
 | **Evidence** | Root `README.md` (v3.0.0 Round 2, 20 sections, quick start, architecture, honest limits, links); `01_SUBMISSION_TRACKER.md`; `03_TECHNOLOGY_STACK.md`; `04_VERIFIED_FEATURES.md`; `11_JUDGES_QUESTIONS_AND_ANSWERS.md`; `12_GITHUB_READINESS_REPORT.md`; `13_FINAL_SUBMISSION_ANSWERS.md`; `14_FINAL_SUBMISSION_READINESS.md`; `screenshots/` (8 canonical PNGs + extra shots); `architecture/` (6 PNGs + HTML/SVG editable sources); `presentation/` (updated PPTX + outline, original untouched); `video/`; `evidence/` |
 | **Strength** | Every required directory populated; claims cross-referenced to files; README explains the two-interpreter local setup, the demo profile, the distributed profile and known limitations |
-| **Honest caveat** | Nothing committed/pushed yet — **owner approval required**; large raw clips are archived locally and excluded from git staging; live deployment link does not exist (optional per brief) |
+| **Honest caveat** | Pushed to `main` 28 Dec 2026 (commit `ee63b82`, merge `c6dbc5e`, PR #4); large raw clips are archived locally and excluded from git (listed in `.gitignore`); live deployment link does not exist (optional per brief) |
 
 ---
 
@@ -67,7 +67,7 @@
 | Requirement | Status | Where |
 | :--- | :--- | :--- |
 | 3–5 minute demo video | **DONE** — 4:30, 1920×1080, 30 fps, H.264 MP4, no audio | `video/AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4` |
-| GitHub repository with source + README setup | **LOCAL READY — NOT PUSHED** (owner approval required) | root `README.md`, `12_GITHUB_READINESS_REPORT.md` |
+| GitHub repository with source + README setup | **DONE — PUSHED TO MAIN** (28 Dec 2026, commit `ee63b82`) | root `README.md`, `12_GITHUB_READINESS_REPORT.md` |
 | Project description | **DONE** — one-liner + 50/100/250/500-word versions | `02_PROJECT_DESCRIPTION.md` |
 | Technology stack | **DONE** — with per-component Round 2 status | `03_TECHNOLOGY_STACK.md` |
 | Features implemented | **DONE** — five-tier verified classification | `04_VERIFIED_FEATURES.md` |

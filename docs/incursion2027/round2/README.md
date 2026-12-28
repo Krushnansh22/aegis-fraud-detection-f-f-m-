@@ -3,7 +3,7 @@
 **Team Wandenreich · FireWall Zero · FZ-02 · Vishwakarma Institute of Technology, Pune**
 **Round 2 deadline:** 31 Dec 2026, 23:59 IST · **Recorded & packaged:** 28 Dec 2026
 **Video:** 4:30 silent MP4, 1920×1080, 30 fps, H.264, no audio — `video/AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4`
-**Status:** local working prototype on synthetic data — *"Conditional Staging Ready — verified local candidate"*. **Not deployed, not production, not banking-grade, nothing committed or pushed yet.**
+**Status:** local working prototype on synthetic data - *"Conditional Staging Ready - verified local candidate"*. **Pushed to GitHub `main` on 28 Dec 2026** (commit `ee63b82`, merge `c6dbc5e`, PR #4). **Not deployed, not production, not banking-grade.**
 
 ---
 
@@ -13,7 +13,7 @@
 | :--- | :--- |
 | A judge with 5 minutes | `05_DEMO_VIDEO_TIMELINE.md` → watch the MP4 → `14_FINAL_SUBMISSION_READINESS.md` |
 | Filling the submission form | `13_FINAL_SUBMISSION_ANSWERS.md` (then `02_PROJECT_DESCRIPTION.md`, `03_TECHNOLOGY_STACK.md`, `04_VERIFIED_FEATURES.md`) |
-| Reviewing the repo before pushing | `12_GITHUB_READINESS_REPORT.md` + `git_status_round2.txt` |
+| Reviewing the repo / push record | `12_GITHUB_READINESS_REPORT.md` + `git_status_round2.txt` (post-push capture) |
 | Preparing for Q&A | `11_JUDGES_QUESTIONS_AND_ANSWERS.md` (36 Q&A) + `10_VERIFIED_BENCHMARKS.md` |
 | Checking what changed since Round 1 | `08_ROUND1_ROUND2_COMPARISON.md` |
 | Re-running the demo | `demo/` scripts (§ below) + root `README.md` §7–§8 |
@@ -109,4 +109,4 @@ Demo profile environment is in `demo/demo_env.ps1` (SQLite at `.runtime/round2_d
 - SQLite laptop profile; the outbox runner is a documented local stand-in for Celery/Redis; investigation ran on the local leased worker; Graph is the SQLite-backed bounded explorer.
 - Model registry **DEGRADED** (temporal transformer unavailable: torch artifact 2.11 vs runtime 2.14; sklearn 1.9 vs 1.10 for other bundles); PaySim scores are inflated by `full_drain_flag`; BAF ≈ 0.20 / IEEE-CIS ≈ 0.52 / IBM AML ≈ 0.38 PR-AUC.
 - Audit chain verified but unsigned (0 Ed25519, 0 anchored checkpoints); no autonomous customer action.
-- No live deployment; no production or banking-grade claim. Round 1 deck/PDF/datasets/models untouched. **No commit/push** — see `12_GITHUB_READINESS_REPORT.md`.
+- No live deployment; no production or banking-grade claim. Round 1 deck/PDF/datasets/models untouched. **Pushed to `main` on 28 Dec 2026** (commit `ee63b82`, merge `c6dbc5e`, PR #4; `raw_clips/` and `.runtime/` excluded from git) - see `12_GITHUB_READINESS_REPORT.md`.
