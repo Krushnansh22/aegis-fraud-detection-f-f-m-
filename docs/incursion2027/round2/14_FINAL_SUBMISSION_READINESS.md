@@ -11,7 +11,7 @@
 >
 > No blocking defect remains in the environment-completable deliverables. The package is honest about its ceiling: **"Conditional Staging Ready — verified local candidate"**, **not** production or banking-grade, **not deployed**, synthetic/public data only.
 
-**What is fully done and verified here:** 4:30 silent 1080p30 H.264 MP4 (real recorded run, technical verification passed), raw clips, SRT + English (596 words) + Hinglish scripts, 8 canonical + 19 full-run screenshots, 6 architecture PNGs + editable sources, 11-slide updated PPTX + outline (Round 1 deck untouched), 14 documents + README index, rewritten root README v3.0.0 (20 sections) pushed to `main` (commit `ee63b82`, merge `c6dbc5e`, PR #4), 18 runtime-verification JSONs, test logs (frontend 69/69; backend 44 passed in 7 files; 1 file timed out on this host — disclosed), secret scan PASS (890 files, 0 findings), recording/build logs and scripts.
+**What is fully done and verified here:** 4:30 silent 1080p30 H.264 MP4 (real recorded run, technical verification passed), raw clips, SRT + English (596 words) + Hinglish scripts, 8 canonical + 19 full-run screenshots, 6 architecture PNGs + editable sources, 11-slide updated PPTX + outline (Round 1 deck untouched), 14 documents + README index, rewritten root README v3.0.0 (20 sections) pushed to `main` (commit `ee63b82`, merge `c6dbc5e`, PR #4), 18 runtime-verification JSONs, test logs (frontend 69/69; backend 44 passed in 7 files; 1 file timed out on this host — disclosed), secret scan PASS (918 files, 0 findings), recording/build logs and scripts.
 
 **What only the owner can do:** upload the MP4 to the submission form, submit the form, and optionally record a human voice-over. (The repository push is done: commit `ee63b82`, merged to `main` as `c6dbc5e` via PR #4 on 28 Dec 2026.)
 
@@ -59,7 +59,7 @@
 | Graph | 14 accounts · 16 links | `screenshots/06_graph_mule_network.png` |
 | Frontend checks | Vitest 13 files / 69 passed · tsc exit 0 · ESLint 0 errors / 15 warnings | `evidence/test_results/` |
 | Backend focused tests | **44 passed** across 7 files (continuous ML, outbox ×3, cases/audit, live monitoring); `test_simulator_stream.py` **timed out on this host** (45 s per-test cap) — not counted | `evidence/test_results/TEST_SUMMARY.md` |
-| Secret scan | PASS — 890 files, 0 findings | `evidence/security_checks/round2_secret_scan.json` |
+| Secret scan | PASS — 918 files, 0 findings | `evidence/security_checks/round2_secret_scan.json` |
 | Video | full technical verification passed | `evidence/recording_logs/video_verification.json` |
 
 ## 4. Residual risks, known gaps and how they are disclosed

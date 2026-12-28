@@ -33,7 +33,7 @@
 
 | Check | Result | Evidence |
 | :--- | :--- | :--- |
-| `python scripts/secret_scan_v3.py …` on the working tree | **PASS — 890 files scanned, 0 findings** | `evidence/security_checks/round2_secret_scan.json` (generated 2026-12-28T15:34:31Z) |
+| `python scripts/secret_scan_v3.py …` on the working tree | **PASS — 918 files scanned, 0 findings** | `evidence/security_checks/round2_secret_scan.json` (first run 2026-12-28T15:34:31Z, refreshed post-push 2026-12-28T18:14:32Z on the final tree) |
 | Demo credentials in docs (`analyst@aegis-demo.local` / `AegisDemo#Round2-2026`) | **Local synthetic demo-only account** created by `demo/reset_demo.ps1` in the isolated SQLite DB; not a real credential, no external service uses it. It appears in this package so a reviewer can reproduce the demo | Noted in the commit/PR description |
 | `.env` / `apps/web/.env.local` / `kaggle.json` / audit keys | Not added; `apps/web/.env.local` is ignored via `*.env.local`; no key material in the tree | `git check-ignore -v` output in raw capture |
 | Ignored now | `.runtime/` and `docs/incursion2027/round2/video/raw_clips/` added to `.gitignore` so they cannot be picked up by `git add -A` | `.gitignore`, `git_status_round2.txt` |
@@ -92,7 +92,7 @@ Remaining README gaps (owner may add later): badges/screenshots near the top, a 
 
 | # | Check | State |
 | :--- | :--- | :--- |
-| 1 | Secret scan clean (890 files, 0 findings) | ✅ |
+| 1 | Secret scan clean (918 files, 0 findings) | ✅ |
 | 2 | No `.env`, keys, kaggle tokens, `.runtime` DB in the pushed set | ✅ |
 | 3 | README renders on GitHub `main` with working relative links | ✅ verified after merge (`main` = `c6dbc5e`/follow-up) |
 | 4 | `threat_patterns.json` decision made | ✅ runtime delta reverted before commit |

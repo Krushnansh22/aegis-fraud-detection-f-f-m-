@@ -193,7 +193,7 @@ Public/synthetic benchmark datasets only (configured in `configs/datasets.yaml`)
 
 - **Access**: JWT access/refresh tokens, role-based access (`ADMIN`, `ANALYST`, `VIEWER`), tenant isolation (`org_id` on scoped rows), OAuth2 password login for the console.
 - **Audit**: per-tenant hash chain (`audit_events`, `audit_checkpoints`), local_file anchor backend for the demo, optional Ed25519 signing (keys live outside the repo).
-- **Scans (Round 2 re-run, 28 Dec 2026)**: `scripts/secret_scan_v3.py` → **PASS, 890 files scanned, 0 findings** (`evidence/security_checks/round2_secret_scan.json`). Earlier v3 results (Dec 18): Bandit/Ruff SAST 0, pip-audit 0, npm production audit 0, 21 dev-tool npm advisories remain (vitest/vite/electron chain), SBOMs unsigned.
+- **Scans (Round 2 re-run, 28 Dec 2026)**: `scripts/secret_scan_v3.py` → **PASS, 918 files scanned, 0 findings** (`evidence/security_checks/round2_secret_scan.json`). Earlier v3 results (Dec 18): Bandit/Ruff SAST 0, pip-audit 0, npm production audit 0, 21 dev-tool npm advisories remain (vitest/vite/electron chain), SBOMs unsigned.
 - **Gaps disclosed**: no independent penetration test, no container image scan, no managed secret store/WAF/SIEM, hosted GitHub Actions not executed. See [`docs/v3/FINAL_SECURITY_ASSESSMENT.md`](docs/v3/FINAL_SECURITY_ASSESSMENT.md) and [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).
 - **Never commit**: `.env` files, `apps/web/.env.local`, `kaggle.json`, audit keys, `.runtime/`, large raw video clips.
 
@@ -219,7 +219,7 @@ npm test
 | TypeScript (`tsc --noEmit`) | exit 0 | `evidence/test_results/frontend_tsc.log` |
 | ESLint | 0 errors / 15 pre-existing warnings | `evidence/test_results/frontend_eslint.log` |
 | Backend focused pytest (demo-path subset, system Python 3.13) | **44 passed across 7 files** (continuous ML + outbox: 19 passed; cases/audit/outbox-ingestion: 21 passed; live monitoring: 4 passed). `tests/test_simulator_stream.py` **timed out on this host** (45 s per-test cap) and is not counted — see `evidence/test_results/TEST_SUMMARY.md` | `evidence/test_results/` |
-| Secret scan | PASS — 890 files, 0 findings | `evidence/security_checks/round2_secret_scan.json` |
+| Secret scan | PASS — 918 files, 0 findings | `evidence/security_checks/round2_secret_scan.json` |
 | Live dashboard audit (Dec 18, v3 evidence) | 14/14 routes, 17/17 interaction groups, 0 console errors | `docs/v3/evidence/2026-12-18-live-dashboard-audit.json` |
 | Local CI equivalents (Dec 18, v3 evidence) | backend focused 83 passed / 11 skipped; Ruff clean | `docs/v3/FINAL_RELEASE_READINESS.md` (H-14) |
 

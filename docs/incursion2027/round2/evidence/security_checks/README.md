@@ -2,7 +2,7 @@
 
 | File | What it is | Result |
 | :--- | :--- | :--- |
-| `round2_secret_scan.json` | Round 2 re-run of `scripts/secret_scan_v3.py` on the working tree (28 Dec 2026) | **PASS — 890 files scanned, 0 findings** (tracked + untracked text files excluding env/build/cache/data dirs; only pattern names/redacted prefixes would be stored) |
+| `round2_secret_scan.json` | Round 2 re-run of `scripts/secret_scan_v3.py` on the working tree (28 Dec 2026; refreshed post-push) | **PASS — 918 files scanned, 0 findings** (tracked + untracked text files excluding env/build/cache/data dirs; only pattern names/redacted prefixes would be stored) |
 | `git_status_round2.txt` | Post-push capture (28 Dec 2026): `git status`, recent commits on `main`, file counts in the pushed Round 2 tree, `git check-ignore` for `.runtime`, raw clips and `apps/web/.env.local` | Working tree clean except untracked `--output`; `.runtime/` and `video/raw_clips/` ignored; pushed via commit `ee63b82` / PR #4 merge `c6dbc5e` |
 
 **Earlier v3 tooling (18 Dec 2026, cited — originals in `docs/v3/evidence/`):** Bandit/Ruff SAST 0 findings; pip-audit 0; npm production audit 0; 21 dev-tool npm advisories remain; secret scan 0 findings (791 files, `2026-12-18-secret-scan-final.json`); SBOMs unsigned; **no** independent penetration test and **no** container image scan.
