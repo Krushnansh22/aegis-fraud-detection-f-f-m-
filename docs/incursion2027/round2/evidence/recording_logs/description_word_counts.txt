@@ -1,0 +1,9 @@
+﻿Description word counts (body text only, headings and this footer excluded)
+source: docs/incursion2027/round2/02_PROJECT_DESCRIPTION.md
+measured: 2026-12-28 with regex tokens [A-Za-z0-9][A-Za-z0-9'’./%+<=~-]*
+
+one-liner: 25 words (including the bold label words; body = 25)
+50-word version: 49 words
+100-word version: 101 words
+250-word version: 257 words
+500-word version: 481 words

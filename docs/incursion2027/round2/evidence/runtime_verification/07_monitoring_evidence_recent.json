@@ -1,0 +1,405 @@
+{
+ "count": 50,
+ "items": [
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-04",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-024 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-MULE-HUB-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-013 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STRUCT-DEST-04",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-022 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STRUCT-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-020 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-MULE-HUB-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-014 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-MULE-HUB-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-016 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-MULE-HUB-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-017 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-WAVE-VICTIM-03",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-015 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-02",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-023 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-03",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-024 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-ATM-POOL-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-018 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STRUCT-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-019 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-WAVE-VICTIM-04",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-016 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STRUCT-DEST-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-019 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-WAVE-CASH-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-017 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-WAVE-CASH-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-018 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STRUCT-DEST-03",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-021 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-MULE-HUB-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-015 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-WAVE-VICTIM-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-013 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-WAVE-VICTIM-02",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-014 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-023 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STRUCT-DEST-02",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-020 observed as receiver",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STRUCT-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-022 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STRUCT-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-021 observed as sender",
+   "created_at": "2026-12-28T15:29:19+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-SAL-02",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-010 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-UTILITY-CO",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-004 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-06",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-006 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-GROCERY-CHAIN",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-007 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-08",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-008 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-GROCERY-CHAIN",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-003 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-GROCERY-CHAIN",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-009 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-GROCERY-CHAIN",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-005 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-SAL-03",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-011 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-GROCERY-CHAIN",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-011 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-03",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-003 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-05",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-005 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-SAL-04",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-012 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-GROCERY-CHAIN",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-010 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-UTILITY-CO",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-002 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-UTILITY-CO",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-006 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-SAL-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-009 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-02",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-002 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-GROCERY-CHAIN",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-012 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-UTILITY-CO",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-008 observed as receiver",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-04",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-004 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-07",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-007 observed as sender",
+   "created_at": "2026-12-28T15:29:10+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-GROCERY-CHAIN",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-001 observed as receiver",
+   "created_at": "2026-12-28T15:29:09+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-STREAM-CUST-01",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-STR-001 observed as sender",
+   "created_at": "2026-12-28T15:29:09+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-LEGIT-006",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-PRE-012 observed as receiver",
+   "created_at": "2026-12-28T14:32:21+00:00"
+  },
+  {
+   "entity_type": "ACCOUNT",
+   "entity_id": "SYN-ACC-LANDLORD-001",
+   "evidence_type": "TRANSACTION",
+   "source": "simulator/historical",
+   "summary": "Transaction SYN-PRE-010 observed as receiver",
+   "created_at": "2026-12-28T14:32:21+00:00"
+  }
+ ]
+}

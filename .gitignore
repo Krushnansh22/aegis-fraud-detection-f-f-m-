@@ -93,3 +93,6 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Local Round 2 demo runtime (SQLite DB, logs, snapshots)
+.runtime/

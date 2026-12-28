@@ -1,0 +1,202 @@
+{
+ "captured_at": "2026-12-28T15:33:12.317697+00:00",
+ "database": "C:\\Users\\ADMIN\\Documents\\EDI PROJECT\\aegis\\.runtime\\round2_demo\\aegis_demo.db",
+ "tables_present": [
+  "accounts",
+  "alerts",
+  "audit_checkpoints",
+  "audit_events",
+  "cases",
+  "continuous_ml_decisions",
+  "event_dead_letter",
+  "event_outbox",
+  "event_processed",
+  "event_projection",
+  "ingestion_jobs",
+  "investigation_jobs",
+  "investigations",
+  "job_outbox",
+  "ml_scored_events",
+  "model_lifecycle_records",
+  "mule_entity_states",
+  "mule_evidence",
+  "organizations",
+  "revoked_tokens",
+  "service_clients",
+  "simulator_runs",
+  "threat_pattern_records",
+  "transactions",
+  "users",
+  "xrpl_account_cursors"
+ ],
+ "accounts": 52,
+ "transactions": 113,
+ "transactions_syn_prefix": 113,
+ "alerts_total": 9,
+ "alerts_by_type": [
+  [
+   "CONTINUOUS_ML_TRANSACTION_RISK",
+   6
+  ],
+  [
+   "MULTI_LAYER_MULE_RISK",
+   3
+  ]
+ ],
+ "alerts_by_severity": [
+  [
+   "CRITICAL",
+   6
+  ],
+  [
+   "HIGH",
+   3
+  ]
+ ],
+ "cases_by_status": [
+  [
+   "RESOLVED",
+   1
+  ]
+ ],
+ "cases_by_final_decision": [
+  [
+   "TRUE_POSITIVE",
+   1
+  ]
+ ],
+ "investigation_jobs": [
+  [
+   "COMPLETED",
+   "local",
+   1
+  ]
+ ],
+ "investigation_job_detail": [
+  [
+   "3e8c69c4-c015-495d-9b9e-cba63225e50b",
+   "SYN-ACC-MULE-HUB-01",
+   "COMPLETED",
+   172.0,
+   "local"
+  ]
+ ],
+ "investigations_rows_total": 36,
+ "investigations_linked_to_cases": 1,
+ "investigations_unlinked_per_account_analysis": 35,
+ "event_outbox_by_status": [
+  [
+   "PENDING",
+   1
+  ],
+  [
+   "PUBLISHED",
+   63
+  ]
+ ],
+ "event_outbox_by_type": [
+  [
+   "transaction.ingested",
+   36
+  ],
+  [
+   "audit.event.appended",
+   28
+  ]
+ ],
+ "mule_evidence_total": 72,
+ "ml_scored_events_by_mode": [
+  [
+   "realtime",
+   1,
+   1,
+   1
+  ],
+  [
+   "stream",
+   36,
+   6,
+   6
+  ]
+ ],
+ "continuous_ml_decisions_total_and_flagged": [
+  [
+   36,
+   6
+  ]
+ ],
+ "continuous_ml_decisions_by_risk_band": [
+  [
+   "LOW",
+   30,
+   0
+  ],
+  [
+   "CRITICAL",
+   6,
+   6
+  ]
+ ],
+ "audit_events": 28,
+ "audit_checkpoints": 0,
+ "audit_events_by_action": [
+  [
+   "AUTH_LOGIN",
+   9
+  ],
+  [
+   "CONTINUOUS_ML_ALERT_RAISED",
+   6
+  ],
+  [
+   "UNIFIED_INGESTION_COMPLETED",
+   3
+  ],
+  [
+   "SIMULATOR_RUN_COMPLETED",
+   2
+  ],
+  [
+   "SIMULATOR_RUN_STARTED",
+   2
+  ],
+  [
+   "CASE_CREATED_FROM_ML_ALERT",
+   1
+  ],
+  [
+   "CASE_DECISION",
+   1
+  ],
+  [
+   "DATA_INGESTION",
+   1
+  ],
+  [
+   "INVESTIGATION_COMPLETED",
+   1
+  ],
+  [
+   "INVESTIGATION_STARTED",
+   1
+  ],
+  [
+   "SIMULATOR_TICK",
+   1
+  ]
+ ],
+ "simulator_runs": [
+  [
+   "SYN Prior Day - legitimate stream (synthetic)",
+   "COMPLETED",
+   12,
+   12
+  ],
+  [
+   "SYN Wave - mule cash-out burst (synthetic)",
+   "COMPLETED",
+   24,
+   24
+  ]
+ ]
+}

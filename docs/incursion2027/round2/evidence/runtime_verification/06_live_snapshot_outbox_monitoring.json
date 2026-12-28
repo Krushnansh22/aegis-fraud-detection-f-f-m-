@@ -1,0 +1,52 @@
+{
+ "enabled": true,
+ "status": "OPERATIONAL",
+ "generated_at": "2026-12-28T15:33:12.041796+00:00",
+ "outbox": {
+  "counts": {
+   "PENDING": 1,
+   "PUBLISHED": 63
+  },
+  "pending": 1,
+  "processing": 0,
+  "published": 63,
+  "failed": 0,
+  "dead_letter": 0,
+  "attempts_total": 63,
+  "retry_attempts": 0,
+  "oldest_pending_age_seconds": 0.086,
+  "oldest_processing_age_seconds": 0.0,
+  "processing_latency_ms": {
+   "samples": 63,
+   "avg": 892.977,
+   "max": 4474.101
+  },
+  "status": "OPERATIONAL",
+  "consumer_enabled": true,
+  "delivery_semantics": "at-least-once; idempotent apply per event id"
+ },
+ "monitoring": {
+  "status": "OPERATIONAL",
+  "enabled": true,
+  "policy_enabled": false,
+  "counts": {
+   "UNASSESSED": 35
+  },
+  "active_leases": 0,
+  "states": [
+   "UNASSESSED",
+   "NORMAL",
+   "MONITORED",
+   "SUSPICIOUS",
+   "HIGH_RISK",
+   "UNDER_INVESTIGATION",
+   "REVIEWED"
+  ]
+ },
+ "events_count": 50,
+ "evidence_count": 20,
+ "event_types": [
+  "audit.event.appended",
+  "transaction.ingested"
+ ]
+}

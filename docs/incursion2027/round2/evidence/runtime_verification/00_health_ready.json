@@ -1,0 +1,35 @@
+{
+ "status": "READY",
+ "database": {
+  "status": "CONNECTED",
+  "dialect": "sqlite",
+  "server_version": "3.53.1",
+  "url": "sqlite+aiosqlite:///C%3A/Users/ADMIN/Documents/EDI PROJECT/aegis/.runtime/round2_demo/aegis_demo.db",
+  "latency_ms": 0.0,
+  "persistent": false,
+  "pool": {
+   "size": 5,
+   "checked_in": 5,
+   "checked_out": 0,
+   "overflow": 0
+  }
+ },
+ "broker": {
+  "status": "OPTIONAL",
+  "note": "Local worker fallback enabled when Redis absent"
+ },
+ "model_registry": {
+  "status": "DEGRADED",
+  "models_total": 7,
+  "degraded_models": [
+   "champion_supervised_v2",
+   "behavioral_isolation_forest",
+   "temporal_transformer",
+   "gnn_hybrid_sage_gat"
+  ],
+  "unavailable_models": [
+   "temporal_transformer"
+  ],
+  "verified_artifacts": []
+ }
+}

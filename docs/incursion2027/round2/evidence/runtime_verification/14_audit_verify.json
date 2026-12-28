@@ -1,0 +1,18 @@
+{
+ "chain_id": "7672ffb0-2dcc-444c-94bb-51b0b8a5a638",
+ "status": "VERIFIED",
+ "events": 28,
+ "signed_events": 0,
+ "first_seq": 1,
+ "last_seq": 28,
+ "head_hash": "46a5730455f2d767fa41f078dd7d86347162908edc27819804b8f9ee4b5ad3b1",
+ "first_broken_seq": null,
+ "checkpoints_verified": 0,
+ "signing": {
+  "signing_configured": false,
+  "active_key_id": null,
+  "trusted_key_ids": [],
+  "algorithm": null
+ },
+ "reason": "Every entry hash, sequence link, signature, and checkpoint verifies cleanly."
+}
