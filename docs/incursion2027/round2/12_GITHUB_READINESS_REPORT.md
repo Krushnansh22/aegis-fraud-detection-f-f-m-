@@ -71,7 +71,7 @@ gh pr create ...   -> PR #4  https://github.com/rohan1252030019-netizen/aegis-fr
 gh pr merge 4 --merge -> merged 2026-12-28T18:09:04Z, merge commit c6dbc5e on main
 ```
 
-**Follow-up sync commit (same branch, merged through a second PR):** post-push status lines in the docs, the three pre-push text boxes on slides 2 and 11 of `AEGIS_INCURSION_2027_R2_UPDATED.pptx` (updated in place with `python-pptx`; hash updated in `presentation/PRESENTATION_OUTLINE.md`), `.gitignore` entry for `video/raw_clips/`, refreshed `git_status_round2.txt`, and the matching string updates in the archived `build_pptx.py`. Exact SHAs for the follow-up are in the raw capture and `git log`.
+**Follow-up sync (same branch, merged through PR #5 and PR #6):** `dd4c8f6` (PR #5, merge `cd813ae`) updates post-push status lines in the docs, the three pre-push text boxes on slides 2 and 11 of `AEGIS_INCURSION_2027_R2_UPDATED.pptx` (updated in place with `python-pptx`; hash updated in `presentation/PRESENTATION_OUTLINE.md`), the `.gitignore` entry for `video/raw_clips/`, and the matching string updates in the archived `build_pptx.py`; `f63f573` (PR #6, merge `853d4df`, current `main`) refreshes `git_status_round2.txt`, re-runs the secret scan (PASS, 918 files, 0 findings) and syncs the scan counts/timestamps in the docs.
 
 ## 5. README gap analysis (before → after)
 
@@ -108,6 +108,7 @@ Remaining README gaps (owner may add later): badges/screenshots near the top, a 
 - Repository: https://github.com/rohan1252030019-netizen/aegis-fraud-detection (public) · default branch `main`
 - PR: https://github.com/rohan1252030019-netizen/aegis-fraud-detection/pull/4 — merged 28 Dec 2026, merge commit `c6dbc5e`
 - Pushed commit: `ee63b82` — 145 files changed (Round 2 tree except `raw_clips/`, root `README.md`, `.gitignore`)
+- Follow-up merges on `main`: PR #5 `cd813ae` (docs sync + deck text + raw-clips ignore), PR #6 `853d4df` (post-push capture + refreshed secret scan) — current `main` at the time of writing
 - Fresh raw capture: `evidence/security_checks/git_status_round2.txt` (post-push status, commits, ignored paths, committed file counts)
 - Final video path in the repository: `docs/incursion2027/round2/video/AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4`
 
