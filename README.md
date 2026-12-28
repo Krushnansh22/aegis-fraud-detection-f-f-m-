@@ -29,7 +29,7 @@ In Round 2 the project was exercised end to end on a deterministic synthetic sce
 | Architecture diagrams (6 PNG + editable HTML/SVG sources) | [`docs/incursion2027/round2/architecture/`](docs/incursion2027/round2/architecture/) |
 | Updated presentation (separate file; Round 1 deck untouched) | [`docs/incursion2027/round2/presentation/`](docs/incursion2027/round2/presentation/) |
 | Full Round 2 document set (14 docs + README) | [`docs/incursion2027/round2/README.md`](docs/incursion2027/round2/README.md) |
-| **Nothing committed or pushed yet** | Round 2 changes are in the local working tree awaiting owner approval — [`12_GITHUB_READINESS_REPORT.md`](docs/incursion2027/round2/12_GITHUB_READINESS_REPORT.md) |
+| **Pushed to GitHub (28 Dec 2026)** | Round 2 package merged to `main` in PR #4 - commit [`ee63b82`](https://github.com/rohan1252030019-netizen/aegis-fraud-detection/commit/ee63b82), merge [`c6dbc5e`](https://github.com/rohan1252030019-netizen/aegis-fraud-detection/commit/c6dbc5e) - [`12_GITHUB_READINESS_REPORT.md`](docs/incursion2027/round2/12_GITHUB_READINESS_REPORT.md) |
 
 ## 3. Problem & Solution
 

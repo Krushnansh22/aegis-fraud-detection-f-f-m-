@@ -165,7 +165,7 @@ bullets(s, 7.13, 2.05, 5.45, [
     ("Real recorded run", "4:30 silent 1080p30 MP4 of the running stack: 36 stream decisions → 6 flags → 6 alerts → case → investigation → human decision → audit VERIFIED."),
     ("Deterministic synthetic scenario", "Seeded snapshot + SYN- fixtures: prior-day 12 legit payments (0 flags), wave 24 events (6 flagged)."),
     ("Honesty on screen", "DEGRADED model registry, unavailable temporal transformer, 0 signed / 0 anchored audit, disabled optional stores."),
-    ("Owner approval pending", "Changes are in the local working tree; nothing committed or pushed; no live deployment exists."),
+    ("Pushed to GitHub main", "Pushed to GitHub main on 28 Dec 2026 (commit ee63b82, PR #4); no live deployment exists."),
 ], bullet_color=BLUE)
 
 # ---------------------------------------------------------------- slide 3: problem + workflow
@@ -315,7 +315,7 @@ txbox(s, 0.85, 5.8, 11.7, 0.85,
       "video/AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4 (4:30 · 1080p30 · H.264 · silent)  ·  screenshots/ (8 + full run)  ·  architecture/ (6 PNG + sources)\n"
       "presentation/ (this deck + outline; Round 1 deck untouched)  ·  evidence/ (runtime, tests, benchmarks, security, recording logs)  ·  01–14 docs  ·  demo/ (seed, fixtures, runner)",
       size=10.5, color=RGBColor(0xE2, 0xE8, 0xF0))
-txbox(s, 0.55, 6.9, 12.2, 0.25, "Nothing committed or pushed yet — owner approval required. There is no live deployment link; the brief marks it optional “if available”.",
+txbox(s, 0.55, 6.9, 12.2, 0.25, "Pushed to GitHub main on 28 Dec 2026 (commit ee63b82, merge c6dbc5e, PR #4). There is no live deployment link; the brief marks it optional “if available”.",
       size=10, color=MUTED, italic=True)
 
 prs.save(str(OUT))

@@ -31,7 +31,7 @@
 | **Model quality** | 13/13 parity ≤ 4.9e-7, 0 leakage; ULB ROC-AUC 0.979, ~11 FP / 1k legit | Same numbers; PaySim metadata findings and `NOT_RECOMPUTED` composite explicitly listed; BAF ≈ 0.20 / IEEE-CIS ≈ 0.52 / IBM AML ≈ 0.38 PR-AUC stated | `10_VERIFIED_BENCHMARKS.md` §D |
 | **Security** | SAST/secret scan/dependency audits from Dec 18 | Re-run secret scan + focused tests on the final working tree for Round 2; outputs in `evidence/security_checks/` and `evidence/test_results/`; dev-tool npm advisories still disclosed | `12_GITHUB_READINESS_REPORT.md` |
 | **Presentation** | 8-slide Round 1 deck (final) | **Separate** updated deck `presentation/AEGIS_INCURSION_2027_R2_UPDATED.pptx` + outline; Round 1 files untouched | `presentation/` |
-| **README / repo** | v2.0.0 README (696 lines, mojibake headings, outdated "enterprise production" framing) | Rewritten **v3.0.0 Round 2 README** with 20 sections, verified numbers only, explicit limitations, links to Round 2 docs; **local edits only — nothing committed/pushed** | root `README.md`, `12_GITHUB_READINESS_REPORT.md` |
+| **README / repo** | v2.0.0 README (696 lines, mojibake headings, outdated "enterprise production" framing) | Rewritten **v3.0.0 Round 2 README** with 20 sections, verified numbers only, explicit limitations, links to Round 2 docs; **pushed to `main` 28 Dec 2026** (commit `ee63b82`, merge `c6dbc5e`, PR #4) | root `README.md`, `12_GITHUB_READINESS_REPORT.md` |
 | **Video** | None | 4:30 silent MP4 (H.264, 1920×1080, 30 fps, 16:9, no audio), raw clips archived, SRT timestamps, English + Hinglish scripts, verification report | `video/` |
 
 ## 3. What did **not** change (deliberately)
@@ -39,7 +39,7 @@
 - **Architecture and claim ceiling**: no rebuild, no new product features, no autonomous decisions, no real-bank integration.
 - **Honest limits**: synthetic/public data only; "Conditional Staging Ready — verified local candidate"; not production or banking-grade.
 - **Round 1 files**: original PPTX/PDF and datasets/models/evidence were not overwritten or deleted.
-- **No commit / push / merge / release**: all Round 2 work is in the local working tree; the repository owner decides what to publish.
+- **Push record (28 Dec 2026):** after explicit owner approval, commit `ee63b82` was pushed to `fix/audit-findings-v1` and merged to `main` via PR #4 (`c6dbc5e`); raw WebM clips and `.runtime/` stay untracked; no tag or release was made.
 
 ## 4. Message to judges (short)
 

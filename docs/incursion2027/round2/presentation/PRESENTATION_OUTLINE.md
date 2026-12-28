@@ -4,16 +4,18 @@
 
 | File | Size | SHA-256 | Note |
 | :--- | ---: | :--- | :--- |
-| `presentation/AEGIS_INCURSION_2027_R2_UPDATED.pptx` | 2,340,913 bytes | `F0C5D1466587D523B990702017F6A60FFAA25703A1E782137156E2F853CC6BD3` | **New Round 2 deck, 11 slides, 16:9 (13.333×7.5 in)** — separate file |
+| `presentation/AEGIS_INCURSION_2027_R2_UPDATED.pptx` | 2,340,929 bytes | `CD468B3D8AEA278051E4F5DA6E51016C45523252D5E2F9B62E143EBF8BC7D63B` | **New Round 2 deck, 11 slides, 16:9 (13.333×7.5 in)** — separate file |
 | `C:\Users\ADMIN\Downloads\AEGIS_INCURSION_2027_FINAL_REDESIGNED.pptx` (Round 1) | 1,073,790 bytes | `5327C1964382488CE07BF1EC5602B135A437843F596192B914F13810CF04AA6D` | **Original untouched** (not modified, not copied over) |
 | `C:\Users\ADMIN\Downloads\AEGIS_INCURSION_2027_FINAL_REDESIGNED.pdf` (Round 1) | 810,448 bytes | Round-1 audit sha256 `CA6763…CABFA` | **Untouched** |
+
+**Post-push text update (28 Dec 2026, after PR #4 merged):** three text boxes on slides 2 and 11 were updated in place with `python-pptx` from the pre-push wording ("Owner approval pending" / "Changes are in the local working tree; nothing committed or pushed..." / "Nothing committed or pushed yet...") to the pushed state ("Pushed to GitHub main ..."); all other slide content, images and notes are unchanged. The archived `build_pptx.py` strings were updated to match; SHA-256 above is the updated file.
 
 Built with `python-pptx` from the Round 2 screenshots and architecture diagrams (`evidence/recording_logs/build_scripts/build_pptx.py` was run from the temp workspace; the deck embeds the real images, not links).
 
 ## Slide outline (11 slides)
 
 1. **Title** — AEGIS v3 · INCURSION 2027 Round 2 · Working Prototype Demo. Subtitle: *From transaction stream to auditable investigation decision*. Agenda chips 01–08; team Wandenreich · FireWall Zero · FZ-02 · VIT Pune; repo URL; synthetic-data footer.
-2. **Round 1 → Round 2** — two-column comparison: Round 1 idea deck (8 slides, 20 Dec) vs Round 2 recorded prototype (28 Dec): real recorded run, deterministic synthetic scenario, honesty on screen, owner approval pending.
+2. **Round 1 → Round 2** — two-column comparison: Round 1 idea deck (8 slides, 20 Dec) vs Round 2 recorded prototype (28 Dec): real recorded run, deterministic synthetic scenario, honesty on screen, pushed to GitHub main (28 Dec 2026, commit `ee63b82`, PR #4).
 3. **Problem → Workflow** — six step cards: Ingest · Score · Alert · Trace · Investigate · Decide & Audit, each with the exact mechanism and Round 2 measured fact.
 4. **Architecture — System context** (full-bleed `architecture/01_system_context.png`): four local processes, SQLite, ML service, outbox runner, audit anchors, enabled vs disabled.
 5. **Architecture — Event flow** (full-bleed `architecture/02_event_flow_sequence.png`): tick → unified ingestion → outbox → runner/consumer → ML /score → decisions → alert policy → console → human decision; measured evidence band.
@@ -22,7 +24,7 @@ Built with `python-pptx` from the Round 2 screenshots and architecture diagrams 
 8. **Investigation workflow** (full-bleed `architecture/04_investigation_workflow.png`): alert → case → run investigation → ABSTAIN_HUMAN_REVIEW → human decision → timeline → audit re-verify.
 9. **Validation & honest limits** — 3 screenshots (System Health DEGRADED, Audit VERIFIED with 0 signed/0 anchored, Models DEGRADED) + bullets: degraded runtime, not running in Round 2, not claimed.
 10. **Verified benchmarks** — table: Round 2 recording state; sustained ingestion 10 & 25 TPS (50–250 not sustained, 0 loss, 1000 not claimed); batch event plane; live stack; model validation; detection quality (ULB 0.9788 / ~10.97 FP per 1k; BAF/IEEE-CIS/IBM AML modest; PaySim inflated); GPU. Footer: raw JSON sources.
-11. **Roadmap & deliverables** — Built & verified / Next: staging & hardening / Later: authorized pilot; deliverables box listing `docs/incursion2027/round2/` artefacts; "nothing committed or pushed yet; no live URL" note.
+11. **Roadmap & deliverables** — Built & verified / Next: staging & hardening / Later: authorized pilot; deliverables box listing `docs/incursion2027/round2/` artefacts; "pushed to GitHub main on 28 Dec 2026 (commit `ee63b82`, merge `c6dbc5e`, PR #4); no live URL" note.
 
 ## 3–5 slide short version (if a form asks for a compact "Round 2 update" deck)
 

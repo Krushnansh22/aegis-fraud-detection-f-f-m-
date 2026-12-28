@@ -86,7 +86,7 @@ Full detail: `04_VERIFIED_FEATURES.md`.
 - **Deployment:** No live deployment exists. No production or banking-grade claim is made. The verified ceiling is "Conditional Staging Ready — verified local candidate".
 - **Open-source / third-party:** Libraries are used under their respective licences; no proprietary bank SDK or data is included. No `LICENSE` file exists in the repository yet (owner to add).
 - **Originality:** This is the team's own work for INCURSION 2027; Round 1 material remains unchanged in the team's storage.
-- **Repository status:** Round 2 changes are prepared locally; commit/push is pending owner approval at the time of writing. If the form is submitted before the push completes, the repository URL will show the previous README until the owner pushes.
+- **Repository status:** Round 2 changes are pushed to `main` (28 Dec 2026) - commit `ee63b82`, merge `c6dbc5e` (PR #4): https://github.com/rohan1252030019-netizen/aegis-fraud-detection . The final MP4 is committed at `docs/incursion2027/round2/video/AEGIS_INCURSION_2027_R2_SILENT_FINAL.mp4` (57.49 MiB); the raw WebM clips remain local and are excluded from git.
 
 ## I. Suggested 30-second elevator answer (if there is a call/video pitch field)
 

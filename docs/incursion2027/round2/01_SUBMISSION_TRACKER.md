@@ -3,7 +3,7 @@
 **Deadline:** Round 2 closes **31 Dec 2026, 23:59 IST** · Evaluation **1–5 Jan 2027** · Top 50 **6 Jan 2027** · Grand Finale **30–31 Jan 2027**.
 **Package state as of:** 28 Dec 2026 (evening IST).
 **Submitting team:** Team Wandenreich · FireWall Zero · FZ-02 · Vishwakarma Institute of Technology, Pune.
-**Repository:** `https://github.com/rohan1252030019-netizen/aegis-fraud-detection` (local branch `fix/audit-findings-v1`; **nothing committed or pushed**).
+**Repository:** `https://github.com/rohan1252030019-netizen/aegis-fraud-detection` (branch `fix/audit-findings-v1` merged to `main` on 28 Dec 2026 via PR #4 - commit `ee63b82`, merge `c6dbc5e`).
 
 ---
 
@@ -15,7 +15,7 @@
 | 2 | Video must be silent and use no AI narration/avatars | **DONE** — no audio stream at all; original motion graphics cards; text-only voice-over script | `video/VIDEO_RECORDING_VERIFICATION.md` | — |
 | 3 | Raw clips archived / verifiable | **DONE** — 6 raw WebM clips + beats + console logs; frame-accurate edit log | `video/raw_clips/`, `05_DEMO_VIDEO_TIMELINE.md` | Keep out of git staging (large) |
 | 4 | Voice-over script synced to the video | **DONE** — English (target 500–600 words) + Hinglish rehearsal, SRT chapter timestamps | `06_ENGLISH_VOICEOVER_SCRIPT.md`, `07_HINGLISH_REHEARSAL_SCRIPT.md`, `video/AEGIS_VOICEOVER_TIMESTAMPS.srt` | Optional: record own voice |
-| 5 | GitHub repository with source + README setup | **LOCAL READY — NOT PUSHED** | root `README.md` rewritten (v3.0.0, 20 sections); `12_GITHUB_READINESS_REPORT.md` | **Approve commit + push** |
+| 5 | GitHub repository with source + README setup | **DONE - PUSHED TO MAIN (28 Dec 2026)** | root `README.md` rewritten (v3.0.0, 20 sections); commit `ee63b82` (merge `c6dbc5e`, PR #4); `12_GITHUB_READINESS_REPORT.md` | Verify rendering on GitHub |
 | 6 | Project description | **DONE** — one-liner + 50/100/250/500-word versions (49/101/257/481 words measured) | `02_PROJECT_DESCRIPTION.md` | Paste into form |
 | 7 | Technology stack | **DONE** — per-component Round 2 status | `03_TECHNOLOGY_STACK.md` | Paste into form |
 | 8 | Features implemented | **DONE** — 5-tier classification with evidence | `04_VERIFIED_FEATURES.md` | Paste summary into form |
@@ -49,8 +49,8 @@
 
 | # | Action | Why owner-only | Suggested timing |
 | :--- | :--- | :--- | :--- |
-| O1 | Review `git status` / `git diff`, then **commit and push** the Round 2 docs + README (and decide whether to commit `demo/` helpers) | Explicit rule: no commit/push without approval; `.runtime/` and large raw clips stay untracked | Before 31 Dec, leave time to verify GitHub renders README |
-| O2 | Confirm whether `docs/incursion2027/round2/demo/` should be committed (recommended: yes, small text files; fixtures are deterministic) and whether raw WebM clips go to GitHub Releases/Drive instead of git | Repo size / policy decision | With O1 |
+| O1 | ~~Review `git status` / `git diff`, then commit and push the Round 2 docs + README~~ **DONE 28 Dec 2026 (owner-approved)** | Commit `ee63b82` on `fix/audit-findings-v1`, PR #4 merged to `main` as `c6dbc5e`; `.runtime/` and large raw clips stay untracked; `threat_patterns.json` runtime delta reverted | Complete |
+| O2 | ~~Confirm whether `demo/` should be committed and how to handle the MP4 / raw WebM clips~~ **DONE 28 Dec 2026 (owner-approved)** | `demo/` committed; final MP4 (57.49 MiB) committed (GitHub printed a >50 MiB warning only); `video/raw_clips/` (78.2 MiB) kept out of git and now listed in `.gitignore` | Complete |
 | O3 | Record a human voice-over from `06_ENGLISH_VOICEOVER_SCRIPT.md` if the form allows narrated video (optional; the current MP4 is silent per brief) | Only a human voice is acceptable; no AI speech | Before 31 Dec |
 | O4 | Upload the MP4 + form answers and submit | External form/login | 30–31 Dec |
 | O5 | Re-check official Round 2 brief for any changed upload limits (file size, link type) | Not accessible from this environment | 30 Dec |
@@ -67,6 +67,6 @@
 | Date | Plan |
 | :--- | :--- |
 | **28 Dec (done)** | Recording, edit, verification, docs, deck, README, tests, scans, evidence pack |
-| **29 Dec** | Owner review of `14_FINAL_SUBMISSION_READINESS.md`; approve O1/O2; push; check GitHub README and links |
+| **29 Dec** | Verify GitHub README rendering and relative links on `main`; remaining owner actions are the video upload/form (O3-O4) |
 | **30 Dec** | (Optional) human voice-over; final proofread of form answers; submit early if comfortable |
 | **31 Dec** | Last checks; submit well before **23:59 IST** |

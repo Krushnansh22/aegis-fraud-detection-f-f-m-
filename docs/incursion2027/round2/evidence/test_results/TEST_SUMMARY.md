@@ -1,6 +1,6 @@
 # Test & Static-Check Summary (Round 2 re-run, 28 Dec 2026)
 
-Host: same Windows 11 laptop, working tree on branch `fix/audit-findings-v1` (local changes, not committed). Commands were run from the repo root unless noted. Raw logs sit next to this file.
+Host: same Windows 11 laptop, working tree on branch `fix/audit-findings-v1` (tests ran before the commit; the same working tree was committed as `ee63b82` and merged to `main` as `c6dbc5e`). Commands were run from the repo root unless noted. Raw logs sit next to this file.
 
 ## Frontend (`apps/web`, Node / npm)
 

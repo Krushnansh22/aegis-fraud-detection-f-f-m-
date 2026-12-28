@@ -1,4 +1,4 @@
-# Node & Web
+﻿# Node & Web
 node_modules/
 .next/
 out/
@@ -96,3 +96,6 @@ Thumbs.db
 
 # Local Round 2 demo runtime (SQLite DB, logs, snapshots)
 .runtime/
+
+# Round 2 raw screen-recording clips (78 MiB; archived locally, not in git)
+docs/incursion2027/round2/video/raw_clips/
