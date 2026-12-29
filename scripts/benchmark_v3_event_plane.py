@@ -10,7 +10,7 @@ synthetic transactions (never customer or licensed data):
 
 No Kafka/Neo4j/ClickHouse/Redis/ML-service flags are enabled; this measures the
 SQLite/outbox laptop profile only. Raw JSON and Markdown are written under
-docs/v3/evidence by default.
+reports by default.
 
 Usage:
     python scripts/benchmark_v3_event_plane.py --repeat 7 --events 200 --batch-size 25

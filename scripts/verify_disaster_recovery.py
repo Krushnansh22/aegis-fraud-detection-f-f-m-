@@ -1,4 +1,4 @@
-"""AEGIS Phase 12 — Full PostgreSQL + Artifact Disaster Recovery Exercise.
+"""AEGIS Phase 12 â€” Full PostgreSQL + Artifact Disaster Recovery Exercise.
 
 Executes a clean end-to-end backup and isolated restore onto disposable DB
 `aegis_dr_test` without touching `aegis_test` or Docker Compose volumes:
@@ -11,7 +11,7 @@ Executes a clean end-to-end backup and isolated restore onto disposable DB
    audit chain (`verify_chain()`), model artifact verification (`verify_artifact()`),
    and live FastAPI API queries (`/api/v1/cases`, `/api/v1/audit/verify`, `/api/v1/models`)
    against the restored DB.
-5. Drops disposable `aegis_dr_src` & `aegis_dr_test` and saves `docs/evaluation/dr_recovery_report.json`.
+5. Drops disposable `aegis_dr_src` & `aegis_dr_test` and saves `reports/dr_recovery_report.json`.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 API_DIR = ROOT / "apps" / "api"
-REPORT_PATH = ROOT / "docs" / "evaluation" / "dr_recovery_report.json"
+REPORT_PATH = ROOT / "reports" / "dr_recovery_report.json"
 
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(API_DIR))
@@ -59,7 +59,7 @@ from app.models.enums import UserRole
 from app.models.transaction import Transaction
 from app.models.user import Organization, User
 from app.services.audit_log import append_event, create_and_anchor_checkpoint
-from ml.lifecycle import approve_model_version
+from ml.training import approve_model_version
 
 async def run():
     async with AsyncSessionLocal() as db:
@@ -124,8 +124,8 @@ from app.models.transaction import Transaction
 from app.models.user import Organization, User
 from app.services.audit_log import verify_chain
 from app.main import app
-from ml.model_store import verify_artifact
-from ml.threat_memory.store import ThreatMemoryStore
+from ml.registry import verify_artifact
+from ml.fusion import ThreatMemoryStore
 
 async def run():
     async with AsyncSessionLocal() as db:

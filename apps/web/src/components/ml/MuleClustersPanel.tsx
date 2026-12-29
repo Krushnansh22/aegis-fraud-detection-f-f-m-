@@ -127,7 +127,8 @@ export function MuleClustersPanel() {
               Flagged mule &amp; shared-attribute clusters
             </h2>
             <p className="text-xs text-muted-foreground">
-              Cached laundering rings (IBM AML) and shared-device/card fraud clusters (IEEE-CIS).
+              Live tenant rings derived from persisted flagged transactions and high-risk accounts,
+              plus cached laundering rings (IBM AML) and shared-device clusters (IEEE-CIS).
             </p>
           </div>
         </div>
@@ -149,8 +150,8 @@ export function MuleClustersPanel() {
       ) : !activeCluster ? (
         <EmptyState
           icon={Share2}
-          title="No cached clusters available"
-          description="Ensure cached parquet artifacts exist under cache/ibm_aml or cache/ieee_cis."
+          title="No flagged clusters available"
+          description="Import flagged transactions or high-risk accounts to populate live clusters, or ensure cached parquet artifacts exist under cache/ibm_aml or cache/ieee_cis."
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

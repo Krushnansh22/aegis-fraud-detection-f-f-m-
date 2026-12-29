@@ -268,7 +268,7 @@ def _dataset_record(payload: dict[str, Any], dataset: str) -> dict[str, Any]:
 
 def _initial_stages() -> list[dict[str, Any]]:
     try:
-        from ml.pipeline_stages import PIPELINE_STAGES
+        from ml.training import PIPELINE_STAGES
 
         return [
             {

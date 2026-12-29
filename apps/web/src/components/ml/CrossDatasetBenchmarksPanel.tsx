@@ -100,6 +100,10 @@ export function CrossDatasetBenchmarksPanel() {
                     <th className="py-2 pr-4">Model</th>
                     <th className="py-2 pr-4">PR-AUC</th>
                     <th className="py-2 pr-4">ROC-AUC</th>
+                    <th className="py-2 pr-4">Precision@K</th>
+                    <th className="py-2 pr-4">F1</th>
+                    <th className="py-2 pr-4">False-Alert Rate (FPR)</th>
+                    <th className="py-2 pr-4">Threshold Calibration</th>
                     <th className="py-2 pr-4">Recall@1%FPR</th>
                     <th className="py-2 pr-4">Prevalence</th>
                     <th className="py-2">Status</th>
@@ -113,10 +117,24 @@ export function CrossDatasetBenchmarksPanel() {
                       <td className="py-2 pr-4 font-mono tabular">{fmtNum(row.pr_auc)}</td>
                       <td className="py-2 pr-4 font-mono tabular">{fmtNum(row.roc_auc)}</td>
                       <td className="py-2 pr-4 font-mono tabular">
+                        {fmtNum(row.precision_at_k ?? row.precision_at_1000)}
+                      </td>
+                      <td className="py-2 pr-4 font-mono tabular">{fmtNum(row.f1)}</td>
+                      <td className="py-2 pr-4 font-mono tabular">
+                        {row.false_alert_rate !== null && row.false_alert_rate !== undefined
+                          ? `${(row.false_alert_rate * 100).toFixed(2)}%`
+                          : "not reported"}
+                      </td>
+                      <td className="py-2 pr-4 font-mono tabular">
+                        {row.threshold !== null && row.threshold !== undefined
+                          ? row.threshold.toFixed(4)
+                          : "not reported"}
+                      </td>
+                      <td className="py-2 pr-4 font-mono tabular">
                         {fmtNum(row.recall_at_1pct_fpr)}
                       </td>
                       <td className="py-2 pr-4 font-mono tabular">
-                        {fmtNum(row.prevalence)}
+                        {fmtNum(row.prevalence ?? row.eval_prevalence)}
                       </td>
                       <td className="py-2 text-muted-foreground">{row.status}</td>
                     </tr>

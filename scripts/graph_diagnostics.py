@@ -11,8 +11,8 @@ for legitimate and mule accounts:
 
 Usage:
     python scripts/graph_diagnostics.py --window test \
-        --artifact docs/evaluation/phase2_1_artifact.json \
-        --output docs/evaluation/graph_diagnostics.json
+        --artifact reports/phase2_1_artifact.json \
+        --output reports/graph_diagnostics.json
 
 The script never fits, tunes or edits the graph engine.
 """
@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT / "apps" / "api"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from evaluate_pipeline import build_time_split  # noqa: E402
-from ml.graph.engine import FinancialGraphEngine  # noqa: E402
+from ml.graph import FinancialGraphEngine  # noqa: E402
 
 
 def _summary(values: list[float]) -> dict[str, float | int | None]:
@@ -59,11 +59,11 @@ def main() -> int:
     parser.add_argument("--window", choices=("validation", "test"), default="test")
     parser.add_argument(
         "--artifact",
-        default=str(ROOT / "docs" / "evaluation" / "phase2_1_artifact.json"),
+        default=str(ROOT / "reports" / "phase2_1_artifact.json"),
     )
     parser.add_argument(
         "--output",
-        default=str(ROOT / "docs" / "evaluation" / "graph_diagnostics.json"),
+        default=str(ROOT / "reports" / "graph_diagnostics.json"),
     )
     args = parser.parse_args()
 

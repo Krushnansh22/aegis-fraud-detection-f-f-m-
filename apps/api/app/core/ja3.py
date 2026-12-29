@@ -7,7 +7,7 @@ import logging
 import re
 from typing import Any
 
-from ml.features.privacy import mask_ip_for_log, mask_ja3_for_log
+from ml.signals import mask_ip_for_log, mask_ja3_for_log
 
 logger = logging.getLogger("aegis.ja3")
 

@@ -333,8 +333,8 @@ services:
 
   web:
     build:
-      context: ./apps/web
-      dockerfile: ../../docker/web/Dockerfile
+      context: .
+      dockerfile: docker/web/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
         NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-false}

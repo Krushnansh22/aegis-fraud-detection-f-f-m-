@@ -63,7 +63,9 @@ def run_dast() -> dict[str, Any]:
         rec("trace_method_rejected", r_trace.status_code in {405, 501, 400}, f"status={r_trace.status_code}")
 
         # 4. JWT alg=none & unauthenticated rejection
-        alg_none_tok = f"{_b64(b'{\"alg\":\"none\",\"typ\":\"JWT\"}')}.{_b64(b'{\"sub\":\"00000000-0000-0000-0000-000000000001\",\"type\":\"access\",\"iss\":\"aegis\",\"aud\":\"aegis-api\"}')}."
+        jwt_header = _b64(b'{"alg":"none","typ":"JWT"}')
+        jwt_payload = _b64(b'{"sub":"00000000-0000-0000-0000-000000000001","type":"access","iss":"aegis","aud":"aegis-api"}')
+        alg_none_tok = f"{jwt_header}.{jwt_payload}."
         r_none = client.get("/api/v1/accounts", headers={"Authorization": f"Bearer {alg_none_tok}"})
         r_anon = client.get("/api/v1/accounts")
         rec("jwt_alg_none_and_anon_denied", r_none.status_code == 401 and r_anon.status_code == 401, f"alg_none={r_none.status_code}, anon={r_anon.status_code}")

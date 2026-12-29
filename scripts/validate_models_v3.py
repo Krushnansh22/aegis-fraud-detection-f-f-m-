@@ -43,7 +43,7 @@ for path in (str(ROOT), str(ROOT / "apps" / "api"), str(ROOT / "scripts")):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from ml.evaluation.calibration import expected_calibration_error  # noqa: E402
+from ml.evaluation import expected_calibration_error  # noqa: E402
 from src.api.predict import FraudPredictor  # noqa: E402
 from src.models.tabular import predict_calibrated  # noqa: E402
 

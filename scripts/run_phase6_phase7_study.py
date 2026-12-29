@@ -24,11 +24,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from ml.evaluation.calibration import expected_calibration_error, fit_calibrator  # noqa: E402
-from ml.evaluation.generator_v3_1 import STRUCTURING_NO_TOPOLOGY  # noqa: E402
-from ml.evaluation.metrics import select_threshold_for_fpr  # noqa: E402
-from ml.features.extractor_v2 import FEATURE_NAMES_V2, FeatureExtractorV2  # noqa: E402
-from ml.graph.gnn_model import build_causal_graph_tensors, train_and_evaluate_gnn  # noqa: E402
+from ml.evaluation import expected_calibration_error, fit_calibrator  # noqa: E402
+from ml.evaluation import STRUCTURING_NO_TOPOLOGY  # noqa: E402
+from ml.evaluation import select_threshold_for_fpr  # noqa: E402
+from ml.signals import FEATURE_NAMES_V2, FeatureExtractorV2  # noqa: E402
+from ml.graph import build_causal_graph_tensors, train_and_evaluate_gnn  # noqa: E402
 from run_cross_generator_validation import _make_split as _cg_make_split  # noqa: E402
 
 SCALE_SHORTCUT_FEATURES = {

@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
-from ml.evaluation.generator_v3_1 import generate_v31_dataset  # noqa: E402
-from ml.model_store import verify_artifact  # noqa: E402
-from ml.temporal.transformer import TemporalTransformerEngine  # noqa: E402
+from ml.evaluation import generate_v31_dataset  # noqa: E402
+from ml.registry import verify_artifact  # noqa: E402
+from ml.temporal import TemporalTransformerEngine  # noqa: E402
 
 
 def run():

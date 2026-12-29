@@ -6,22 +6,26 @@
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$VenvPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
+$VenvPython = Join-Path $RepoRoot "env\Scripts\python.exe"
+if (-not (Test-Path $VenvPython)) {
+    $LegacyPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
+    if (Test-Path $LegacyPython) { $VenvPython = $LegacyPython }
+}
 
 if (-not (Test-Path $VenvPython)) {
-    Write-Error "Missing .venv Python at $VenvPython. Create the ML venv first."
+    Write-Error "Missing Python at env\Scripts\python.exe. Create the virtualenv first."
 }
 
 Write-Host "Running Alembic migrations in apps/api..." -ForegroundColor Cyan
 Push-Location (Join-Path $RepoRoot "apps\api")
-python -m alembic upgrade head
+& $VenvPython -m alembic upgrade head
 Pop-Location
 
 $mlProc = Start-Process -FilePath $VenvPython `
     -ArgumentList "-m", "uvicorn", "src.api.app:app", "--host", "127.0.0.1", "--port", "8080" `
     -WorkingDirectory $RepoRoot -PassThru -NoNewWindow
 
-$apiProc = Start-Process -FilePath "python" `
+$apiProc = Start-Process -FilePath $VenvPython `
     -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000" `
     -WorkingDirectory (Join-Path $RepoRoot "apps\api") -PassThru -NoNewWindow
 

@@ -40,8 +40,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from ml.graph.gnn_model import HybridGraphSAGEGATNet  # noqa: E402
-from ml.temporal.transformer import TransformerSequenceModel  # noqa: E402
+from ml.graph import HybridGraphSAGEGATNet  # noqa: E402
+from ml.temporal import TransformerSequenceModel  # noqa: E402
 
 OUTPUT = ROOT / "docs" / "v3" / "evidence" / "2026-12-18-gpu-benchmark-v3.json"
 PROC = psutil.Process(os.getpid())

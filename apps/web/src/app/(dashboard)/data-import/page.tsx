@@ -6,6 +6,7 @@ import { PIPELINE_STAGES } from "@/lib/pipelineStages";
 import { PageHeader } from "@/components/ui/page-header";
 import { ImportStepper } from "@/components/import/ImportStepper";
 import { ImportDropzone } from "@/components/import/ImportDropzone";
+import { GraphImportPanel } from "@/components/import/GraphImportPanel";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -650,6 +651,8 @@ export default function DataImportPage() {
       />
 
       <ImportStepper currentStep={importStep} />
+
+      <GraphImportPanel />
 
       <p className="flex items-start gap-1.5 text-2xs text-muted-foreground" role="note">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />

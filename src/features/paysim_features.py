@@ -8,6 +8,8 @@ import pandas as pd
 def add_paysim_features(
     df: pd.DataFrame,
     mode: str = "realtime",
+    *,
+    balance_free: bool = False,
 ) -> tuple[pd.DataFrame, list[str], list[str]]:
     """Compute strictly past-only velocity, dormancy, and pass-through features.
 
@@ -17,6 +19,10 @@ def add_paysim_features(
       and ``step``-based past-only velocity/pass-through). Excludes ``newbalance*``.
     - ``post_hoc_audit``: adds post-transaction ``orig_balance_mismatch`` and
       ``dest_balance_mismatch`` for audit/simulation-artifact comparison only.
+
+    When ``balance_free`` is true, balance-derived columns (``oldbalanceOrg``,
+    ``oldbalanceDest``, ``full_drain_flag`` and audit mismatches) are omitted, so
+    features rely only on transfer structure, amounts and timing.
     """
     if mode not in {"realtime", "post_hoc_audit"}:
         raise ValueError(f"Unsupported PaySim mode '{mode}'; expected 'realtime' or 'post_hoc_audit'.")
@@ -41,15 +47,16 @@ def add_paysim_features(
         if "oldbalanceDest" in out.columns
         else np.zeros(len(out), dtype=np.float32)
     )
-    out["oldbalanceOrg"] = old_org
-    out["oldbalanceDest"] = old_dst
-    out["full_drain_flag"] = ((old_org > 0.0) & (np.abs(old_org - amt) <= 1e-2)).astype(np.float32)
+    if not balance_free:
+        out["oldbalanceOrg"] = old_org
+        out["oldbalanceDest"] = old_dst
+        out["full_drain_flag"] = ((old_org > 0.0) & (np.abs(old_org - amt) <= 1e-2)).astype(np.float32)
 
-    if mode == "post_hoc_audit" and {"newbalanceOrig", "newbalanceDest"}.issubset(out.columns):
-        new_org = out["newbalanceOrig"].to_numpy(dtype=np.float32)
-        new_dst = out["newbalanceDest"].to_numpy(dtype=np.float32)
-        out["orig_balance_mismatch"] = (old_org - amt - new_org).astype(np.float32)
-        out["dest_balance_mismatch"] = (old_dst + amt - new_dst).astype(np.float32)
+        if mode == "post_hoc_audit" and {"newbalanceOrig", "newbalanceDest"}.issubset(out.columns):
+            new_org = out["newbalanceOrig"].to_numpy(dtype=np.float32)
+            new_dst = out["newbalanceDest"].to_numpy(dtype=np.float32)
+            out["orig_balance_mismatch"] = (old_org - amt - new_org).astype(np.float32)
+            out["dest_balance_mismatch"] = (old_dst + amt - new_dst).astype(np.float32)
 
     # Sender (nameOrig) past-only cumulative velocity & dormancy
     orig_grp = out.groupby("nameOrig", sort=False, observed=False)
@@ -131,11 +138,10 @@ def add_paysim_features(
         "orig_prior_inbound_sum",
         "pass_through_ratio",
         "rapid_passthrough_flag",
-        "oldbalanceOrg",
-        "oldbalanceDest",
-        "full_drain_flag",
     ]
-    if mode == "post_hoc_audit":
-        num_cols.extend(["orig_balance_mismatch", "dest_balance_mismatch"])
+    if not balance_free:
+        num_cols.extend(["oldbalanceOrg", "oldbalanceDest", "full_drain_flag"])
+        if mode == "post_hoc_audit":
+            num_cols.extend(["orig_balance_mismatch", "dest_balance_mismatch"])
     cat_cols = ["type"]
     return out, num_cols, cat_cols

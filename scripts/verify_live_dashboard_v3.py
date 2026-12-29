@@ -9,7 +9,7 @@ audit control presence).
 
 No mocks, no demo data, no external/real customer data. Optional ML service is
 intentionally not required; pages must show explicit states and must not crash.
-Evidence JSON + screenshots under docs/v3/evidence/.
+Evidence JSON + screenshots under reports/.
 """
 from __future__ import annotations
 
@@ -30,8 +30,8 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 API_DIR = ROOT / "apps" / "api"
 WEB_DIR = ROOT / "apps" / "web"
-EVIDENCE = ROOT / "docs" / "v3" / "evidence" / "2026-12-18-live-dashboard-audit.json"
-SHOT_DIR = ROOT / "docs" / "v3" / "evidence"
+EVIDENCE = ROOT / "reports" / "2026-12-18-live-dashboard-audit.json"
+SHOT_DIR = ROOT / "reports"
 
 ROUTES = [
     "/dashboard",

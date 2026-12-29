@@ -27,11 +27,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
-from ml.evaluation.calibration import fit_calibrator  # noqa: E402
-from ml.evaluation.generator_v4 import generate_v4_dataset  # noqa: E402
-from ml.evaluation.metrics import select_threshold_for_fpr  # noqa: E402
-from ml.evaluation.provenance import verify_temporal_entity_split  # noqa: E402
-from ml.features.extractor_v2 import (  # noqa: E402
+from ml.evaluation import fit_calibrator  # noqa: E402
+from ml.evaluation import generate_v4_dataset  # noqa: E402
+from ml.evaluation import select_threshold_for_fpr  # noqa: E402
+from ml.evaluation import verify_temporal_entity_split  # noqa: E402
+from ml.signals import (  # noqa: E402
     FEATURE_NAMES_V2,
     FEATURE_NAMES_V2_1,
     FEATURE_NAMES_V2_2,
@@ -39,10 +39,10 @@ from ml.features.extractor_v2 import (  # noqa: E402
     FeatureExtractorV21,
     FeatureExtractorV22,
 )
-from ml.fusion.engine_v2 import EvidenceFusionV2, LayerEvidenceInput  # noqa: E402
-from ml.graph.intelligence_v2 import GraphIntelligenceV2  # noqa: E402
-from ml.supervised.champion import _build_candidates, compute_full_metrics  # noqa: E402
-from ml.temporal.engine import TemporalAnalysisEngine  # noqa: E402
+from ml.fusion import EvidenceFusionV2, LayerEvidenceInput  # noqa: E402
+from ml.graph import GraphIntelligenceV2  # noqa: E402
+from ml.training import _build_candidates, compute_full_metrics  # noqa: E402
+from ml.temporal import TemporalAnalysisEngine  # noqa: E402
 
 
 def _inject_p0_telemetry_cases(

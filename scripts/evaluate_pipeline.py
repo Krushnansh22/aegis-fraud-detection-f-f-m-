@@ -46,18 +46,18 @@ from app.services.pipeline_orchestrator import (  # noqa: E402
     PipelineContext,
     pipeline_orchestrator,
 )
-from ml.behavioral.detector import (  # noqa: E402
+from ml.graph import (  # noqa: E402
     BEHAVIORAL_FEATURES,
     BehavioralAnomalyDetector,
 )
-from ml.evaluation.calibration import (  # noqa: E402
+from ml.evaluation import (  # noqa: E402
     fit_calibrator,
     select_operating_point_by_budget,
     threshold_sensitivity,
     thresholds_for_alert_rates,
     top_k_predictions,
 )
-from ml.evaluation.metrics import (  # noqa: E402
+from ml.evaluation import (  # noqa: E402
     alert_budget_metrics,
     alert_to_case_ratio,
     average_precision,
@@ -77,7 +77,7 @@ from ml.evaluation.metrics import (  # noqa: E402
     tpr_fpr_at_threshold,
     wilson_interval,
 )
-from ml.pipeline_stages import ORCHESTRATOR_STAGES, STAGE_BY_NAME  # noqa: E402
+from ml.training import ORCHESTRATOR_STAGES, STAGE_BY_NAME  # noqa: E402
 
 
 DATASET_LABEL = "SYNTHETIC_BEHAVIOUR_DEFINED_V3"
@@ -289,7 +289,7 @@ def build_time_split(
     unseen_archetype = ""
     for name, end_time in splits.items():
         if generator == "v3":
-            from ml.evaluation.generator_v3 import generate_v3_dataset
+            from ml.evaluation import generate_v3_dataset
 
             df, truth, meta = generate_v3_dataset(
                 num_legit=legit,
@@ -304,7 +304,7 @@ def build_time_split(
             unseen_accounts[name] = list(meta["unseen_accounts"])
             unseen_archetype = meta["unseen_archetype"]
         elif generator == "v3_1":
-            from ml.evaluation.generator_v3_1 import (
+            from ml.evaluation import (
                 ALL_ARCHETYPES,
                 SEEN_ARCHETYPES,
                 UNSEEN_ARCHETYPE,
@@ -426,7 +426,7 @@ def bootstrap_ci(
 ) -> dict[str, tuple[float | None, float | None]]:
     """Backward-compatible B7 API: percentile CIs keyed by the old names.
 
-    ``ml.evaluation.metrics.bootstrap_intervals`` is the single implementation;
+    ``ml.evaluation.bootstrap_intervals`` is the single implementation;
     this wrapper only renames ``AP`` to ``PR_AUC`` for older callers.
     """
     intervals = bootstrap_intervals(

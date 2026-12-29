@@ -473,7 +473,7 @@ async def ingest_records(
                 ja3_value = None
                 if ja3_raw not in (None, ""):
                     try:
-                        from ml.features.p0_signals import normalize_valid_ja3
+                        from ml.signals import normalize_valid_ja3
 
                         ja3_value = normalize_valid_ja3(str(ja3_raw))
                     except Exception:  # noqa: BLE001 - optional telemetry

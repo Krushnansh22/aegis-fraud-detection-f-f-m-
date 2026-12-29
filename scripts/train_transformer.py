@@ -31,8 +31,8 @@ sys.path.insert(0, str(ROOT / "apps" / "api"))
 
 import pandas as pd  # noqa: E402
 
-from ml.preprocessing.pipeline import DataQualityPipeline  # noqa: E402
-from ml.temporal.transformer import TemporalTransformerEngine  # noqa: E402
+from ml.preprocessing import DataQualityPipeline  # noqa: E402
+from ml.temporal import TemporalTransformerEngine  # noqa: E402
 
 
 def main() -> int:

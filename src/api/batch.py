@@ -16,6 +16,7 @@ from src.evaluation.drift import compute_drift_report
 from src.evaluation.explainability import top_reasons_for_row
 from src.evaluation.metrics import compute_classification_metrics
 from src.features.baf_features import add_baf_features
+from src.features.elliptic_features import add_elliptic_graph_features
 from src.features.ibm_aml_features import add_ibm_aml_tabular_features
 from src.features.ieee_cis_features import (
     add_ieee_cis_point_in_time_features,
@@ -97,6 +98,20 @@ DATASET_SCHEMAS: dict[str, dict[str, Any]] = {
             "oldbalanceOrg": 185000.0,
             "nameDest": "C2000084",
             "oldbalanceDest": 0.0,
+        },
+    },
+    "elliptic": {
+        "required_columns": ["time_step"],
+        "numeric_required": ["time_step"],
+        "label_columns": ["label", "class"],
+        "time_column": "time_step",
+        "entity_column": "tx_id",
+        "sample_row": {
+            "tx_id": "1000000000000001",
+            "time_step": 43,
+            "f1": 1.0,
+            "f2": 0.0,
+            "f3": 0.5,
         },
     },
     "ibm_aml": {
@@ -318,6 +333,30 @@ async def score_batch_csv(
         feat_df, _, _ = add_ibm_aml_tabular_features(work_df)
         has_hist = (feat_df["from_prior_tx_count"] > 0) | (feat_df["to_prior_in_count"] > 0)
         row_completeness = np.where(has_hist, 1.0, 0.5).astype(np.float32)
+    elif dataset == "elliptic":
+        # Edgelist is not part of the tabular batch upload; degree aggregates
+        # default to zero while local node features are used as supplied.
+        if "label" not in work_df.columns:
+            work_df["label"] = -1
+        existing_graph = {
+            c: work_df[c].copy() for c in work_df.columns if c.startswith("elliptic_")
+        }
+        feat_df, _, _ = add_elliptic_graph_features(work_df, edges=None, max_hop=2)
+        for col, values in existing_graph.items():
+            if col in feat_df.columns:
+                feat_df[col] = values
+        local_cols = [
+            c
+            for c in feat_df.columns
+            if c not in {"tx_id", "time_step", "class", "label"} and not c.startswith("elliptic_")
+        ]
+        has_local = (
+            feat_df[local_cols].notna().any(axis=1)
+            if local_cols
+            else pd.Series(False, index=feat_df.index)
+        )
+        feat_df = predictor._fill_missing_columns(feat_df)
+        row_completeness = np.where(has_local, 0.75, 0.25).astype(np.float32)
     else:
         feat_df = work_df
         row_completeness = np.ones(len(feat_df), dtype=np.float32)

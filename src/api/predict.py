@@ -10,6 +10,7 @@ import pandas as pd
 
 from src.evaluation.explainability import build_tree_explainer, top_reasons_for_row
 from src.features.baf_features import add_baf_features
+from src.features.elliptic_features import add_elliptic_graph_features
 from src.features.ibm_aml_features import add_ibm_aml_tabular_features
 from src.features.ieee_cis_features import add_ieee_cis_point_in_time_features
 from src.features.paysim_features import add_paysim_features
@@ -50,6 +51,17 @@ HISTORY_GRAPH_FEATURES: dict[str, tuple[str, ...]] = {
         "from_amt_to_prior_mean",
         "to_prior_in_count",
         "to_prior_in_sum",
+    ),
+    "elliptic": (
+        "elliptic_out_degree",
+        "elliptic_in_degree",
+        "elliptic_total_degree",
+        "elliptic_hop1_out_mean",
+        "elliptic_hop1_in_mean",
+        "elliptic_hop1_all_mean",
+        "elliptic_hop2_out_mean",
+        "elliptic_hop2_in_mean",
+        "elliptic_hop2_all_mean",
     ),
 }
 
@@ -119,6 +131,18 @@ class FraudPredictor:
                 df, _, _ = add_ieee_cis_point_in_time_features(df)
             elif self.dataset == "ibm_aml" and {"timestamp_sec", "amount_paid", "amount_received"}.issubset(df.columns):
                 df, _, _ = add_ibm_aml_tabular_features(df)
+            elif self.dataset == "elliptic" and "time_step" in df.columns:
+                supplied_graph = {
+                    c: record[c]
+                    for c in record
+                    if c.startswith("elliptic_") and record[c] is not None
+                }
+                if "label" not in df.columns:
+                    df["label"] = -1
+                df, _, _ = add_elliptic_graph_features(df, edges=None, max_hop=2)
+                for col, value in supplied_graph.items():
+                    if col in df.columns:
+                        df[col] = value
             df = self._fill_missing_columns(df)
         return self.preprocessor.transform(df)
 
@@ -169,6 +193,7 @@ def find_default_artifact(models_root: Path = ROOT / "models") -> Path | None:
         models_root / "ieee_cis" / "lightgbm.joblib",
         models_root / "paysim" / "lightgbm.joblib",
         models_root / "ibm_aml" / "lightgbm.joblib",
+        models_root / "elliptic" / "lightgbm.joblib",
     ]
     for p in preferred:
         if p.is_file():

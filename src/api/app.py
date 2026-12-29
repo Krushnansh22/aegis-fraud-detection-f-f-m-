@@ -21,6 +21,7 @@ PREFERRED_BY_DATASET: dict[str, tuple[str, ...]] = {
     "ieee_cis": ("lightgbm.joblib", "xgboost.joblib", "catboost.joblib", "logistic_regression.joblib"),
     "paysim": ("lightgbm.joblib", "xgboost.joblib", "logistic_regression.joblib"),
     "ibm_aml": ("lightgbm.joblib", "xgboost.joblib", "logistic_regression.joblib"),
+    "elliptic": ("lightgbm.joblib", "xgboost.joblib", "logistic_regression.joblib"),
 }
 
 
@@ -31,7 +32,7 @@ class ScoreRequest(BaseModel):
     )
     dataset: str | None = Field(
         default=None,
-        description="Target scenario dataset: baf | ieee_cis | paysim | ibm_aml.",
+        description="Target scenario dataset: baf | ieee_cis | paysim | ibm_aml | elliptic.",
     )
     mode: str = Field(default="realtime", description="Scoring mode: realtime | replay | post_hoc_audit.")
     transaction_id: str | int | None = Field(
@@ -265,7 +266,7 @@ def create_inference_app(
 
     @app.get("/replay-samples")
     async def replay_samples(
-        dataset: str = Query(..., description="Dataset: baf | ieee_cis | paysim | ibm_aml"),
+        dataset: str = Query(..., description="Dataset: baf | ieee_cis | paysim | ibm_aml | elliptic"),
         limit: int = Query(default=8, ge=1, le=50),
     ) -> dict[str, Any]:
         replay_store: ReplayFeatureStore = state["replay_store"]
@@ -277,14 +278,14 @@ def create_inference_app(
 
     @app.get("/schema")
     async def batch_schema(
-        dataset: str = Query(..., description="Dataset: baf | ieee_cis | paysim | ibm_aml"),
+        dataset: str = Query(..., description="Dataset: baf | ieee_cis | paysim | ibm_aml | elliptic"),
     ) -> dict[str, Any]:
         return get_dataset_schema(dataset)
 
     @app.post("/score-batch")
     async def score_batch(
         file: Annotated[UploadFile, File()],
-        dataset: str = Query(..., description="Dataset: baf | ieee_cis | paysim | ibm_aml"),
+        dataset: str = Query(..., description="Dataset: baf | ieee_cis | paysim | ibm_aml | elliptic"),
         column_mapping: str | None = Form(default=None),
         column_mapping_q: str | None = Query(default=None, alias="column_mapping"),
         response_format: str = Query(default="json", alias="format"),

@@ -200,7 +200,7 @@ async def _persist_transaction_from_envelope(
         ja3_raw = payload.get("ja3_hash")
         ja3 = None
         if ja3_raw not in (None, ""):
-            from ml.features.p0_signals import normalize_valid_ja3
+            from ml.signals import normalize_valid_ja3
 
             ja3 = normalize_valid_ja3(str(ja3_raw))
             if ja3:

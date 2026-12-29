@@ -39,8 +39,8 @@ from app.services.investigation_store import (
 from app.services.ml_case_service import generate_and_verify_ml_case_briefing
 from app.services.pipeline_orchestrator import pipeline_orchestrator
 from app.services.transaction_loader import load_account_subgraph_transactions
-from ml.behavioral.detector import BEHAVIORAL_FEATURES
-from ml.threat_memory.store import ThreatPatternRecord
+from ml.graph import BEHAVIORAL_FEATURES
+from ml.fusion import ThreatPatternRecord
 
 router = APIRouter()
 # One process-wide orchestrator (and therefore one threat store, detector,

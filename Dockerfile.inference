@@ -1,21 +1,30 @@
 FROM python:3.12-slim
 
 WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app
 
 # LightGBM / XGBoost need the GNU OpenMP runtime on slim images.
-RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libgomp1 curl \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir \
-    fastapi uvicorn[standard] pydantic joblib numpy pandas pyarrow python-multipart scikit-learn lightgbm xgboost shap pyyaml matplotlib pandera networkx optuna
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 
 RUN useradd --system --create-home aegis
 
 COPY src/ ./src/
 COPY configs/ ./configs/
+RUN mkdir -p /app/models /app/cache /app/reports /app/ml/models && \
+    chown -R aegis:aegis /app
 
 USER aegis
 
 EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl -fsS http://localhost:8080/health || exit 1
+
 CMD ["uvicorn", "src.api.app:app", "--host", "0.0.0.0", "--port", "8080"]

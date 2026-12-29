@@ -30,7 +30,7 @@ from app.services.job_store import (
 )
 from app.worker.celery_app import celery_app, check_redis_broker
 from app.worker.tasks import _enqueue_celery_task, execute_claimed_job
-from ml.pipeline_stages import PIPELINE_STAGES
+from ml.training import PIPELINE_STAGES
 
 STAGE_DEFINITIONS = PIPELINE_STAGES
 

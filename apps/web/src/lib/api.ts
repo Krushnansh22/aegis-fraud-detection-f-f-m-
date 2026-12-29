@@ -1,4 +1,4 @@
-import axios, { AxiosResponse, InternalAxiosRequestConfig } from "axios";
+﻿import axios, { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { clearAuthSession } from "@/hooks/useAuth";
 import {
   MOCK_OVERVIEW_METRICS,
@@ -10,8 +10,6 @@ import {
   MOCK_INVESTIGATION_RESULT,
   MOCK_VALIDATION_RESULT,
   MOCK_UPLOAD_RESULT,
-} from "./mockData";
-import {
   DEMO_AUDIT_CHECKPOINTS,
   DEMO_AUDIT_EVENTS,
   DEMO_AUDIT_VERIFY,
@@ -20,7 +18,7 @@ import {
   DEMO_INVESTIGATION_JOBS,
   DEMO_MODELS,
   DEMO_PIPELINE_HEALTH,
-} from "./demoMocks";
+} from "./mockData";
 
 export const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -61,7 +59,7 @@ let mockJobState: any = null;
 function getMockResponse(url: string, method: string): any {
   const cleanUrl = url.toLowerCase();
 
-  /* Identity — demo mode has no credentials, so it must not look anonymous. */
+  /* Identity â€” demo mode has no credentials, so it must not look anonymous. */
   if (cleanUrl.includes("/auth/me")) {
     return DEMO_AUTH_USER;
   }
@@ -75,7 +73,7 @@ function getMockResponse(url: string, method: string): any {
     return DEMO_PIPELINE_HEALTH;
   }
 
-  /* Model registry — drift must be matched before the registry list. */
+  /* Model registry â€” drift must be matched before the registry list. */
   if (cleanUrl.includes("/models/drift")) {
     return DEMO_DRIFT;
   }
@@ -139,6 +137,70 @@ function getMockResponse(url: string, method: string): any {
       page: 1,
       page_size: MOCK_TRANSACTIONS.length,
     };
+  }
+
+  if (cleanUrl.includes("/ingestion/graph-import")) {
+    return {
+      org_id: "demo-org-0001",
+      counts: {
+        accounts: 2,
+        devices: 1,
+        beneficiaries: 1,
+        transfers: 2,
+        transactions_inserted: 2,
+        transactions_skipped: 0,
+        labelled_accounts: 2,
+      },
+      evaluation: {
+        evaluated: true,
+        labelled_accounts: 2,
+        precision: 1.0,
+        recall: 1.0,
+        false_alert_rate: 0.0,
+        threshold_calibrated: false,
+        confusion: { tp: 1, fp: 0, tn: 1, fn: 0 },
+        method: "graph_heuristic",
+      },
+      comparison: {
+        flagged_example: {
+          account_id: "ACC_A",
+          incoming_count: 1,
+          outgoing_count: 1,
+          incoming_sum: 48000,
+          outgoing_sum: 47500,
+          distinct_senders: 1,
+          distinct_receivers: 1,
+          devices: ["DEV_1"],
+          beneficiaries: ["BEN_1"],
+          heuristic_score: 0.6,
+          flagged: true,
+          reasons: ["RAPID_PASSTHROUGH", "SHARED_DEVICE"],
+          label: true,
+          retention_ratio: 0.0104,
+        },
+        cleared_legitimate_example: {
+          account_id: "ACC_B",
+          incoming_count: 0,
+          outgoing_count: 1,
+          incoming_sum: 0,
+          outgoing_sum: 48000,
+          distinct_senders: 0,
+          distinct_receivers: 1,
+          devices: ["DEV_1"],
+          beneficiaries: [],
+          heuristic_score: 0,
+          flagged: false,
+          reasons: [],
+          label: false,
+          retention_ratio: null,
+        },
+      },
+      accounts: [],
+    };
+  }
+
+  if (cleanUrl.includes("/ingestion")) {
+    return { accepted: 0, status: "DEMO" };
   }
 
   if (cleanUrl.includes("/graph")) {

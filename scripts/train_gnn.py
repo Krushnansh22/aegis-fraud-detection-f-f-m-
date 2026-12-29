@@ -11,10 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ml.evaluation.generator_v4 import generate_v4_dataset  # noqa: E402
-from ml.features.extractor_v2 import FEATURE_NAMES_V2, FeatureExtractorV2  # noqa: E402
-from ml.graph.gnn_model import train_hybrid_gnn_artifact  # noqa: E402
-from ml.supervised.champion import ChampionDetector  # noqa: E402
+from ml.evaluation import generate_v4_dataset  # noqa: E402
+from ml.signals import FEATURE_NAMES_V2, FeatureExtractorV2  # noqa: E402
+from ml.graph import train_hybrid_gnn_artifact  # noqa: E402
+from ml.training import ChampionDetector  # noqa: E402
 
 
 def main() -> int:

@@ -129,6 +129,19 @@ const SCENARIO_PRESETS: ScenarioPreset[] = [
       Payment_Format: "ACH",
     },
   },
+  {
+    dataset: "elliptic",
+    label: "Bitcoin Graph (Elliptic)",
+    subtitle: "Transaction-graph node with local and neighbour features",
+    mode: "realtime",
+    record: {
+      tx_id: "1000000000000001",
+      time_step: 43,
+      f1: 1.0,
+      f2: 0.0,
+      f3: 0.5,
+    },
+  },
 ];
 
 export default function LiveScoringPage() {
@@ -178,7 +191,7 @@ export default function LiveScoringPage() {
 
   const handleSelectScenario = (dataset: MlDataset) => {
     setSelectedDataset(dataset);
-    const defaultMode = dataset === "ieee_cis" || dataset === "ibm_aml" ? "replay" : "realtime";
+    const defaultMode = dataset === "ieee_cis" || dataset === "ibm_aml" || dataset === "elliptic" ? "replay" : "realtime";
     setScoringMode(defaultMode);
     setSelectedTxId("");
     const preset = SCENARIO_PRESETS.find((p) => p.dataset === dataset) ?? SCENARIO_PRESETS[0];

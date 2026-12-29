@@ -6,10 +6,14 @@ Write-Host "==========================================" -ForegroundColor Cyan
 $Root = Split-Path -Parent $PSScriptRoot
 $ApiDir = Join-Path $Root "apps\api"
 $WebDir = Join-Path $Root "apps\web"
-$VenvPython = Join-Path $Root ".venv\Scripts\python.exe"
+$VenvPython = Join-Path $Root "env\Scripts\python.exe"
+if (-not (Test-Path $VenvPython)) {
+    $LegacyPython = Join-Path $Root ".venv\Scripts\python.exe"
+    if (Test-Path $LegacyPython) { $VenvPython = $LegacyPython }
+}
 
 if (-not (Test-Path $VenvPython)) {
-    Write-Warning "ML venv not found at $VenvPython; falling back to 'python'. Start scripts/dev.ps1 after creating the venv."
+    Write-Warning "Virtualenv not found at env\Scripts\python.exe; falling back to 'python'."
     $VenvPython = "python"
 }
 
@@ -19,7 +23,7 @@ Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$Root'; & '$V
 
 # 2. Start FastAPI Backend in new window
 Write-Host "[2/3] Starting FastAPI Backend on http://localhost:8000 ..." -ForegroundColor Yellow
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$ApiDir'; python -m uvicorn app.main:app --reload --port 8000"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$ApiDir'; & '$VenvPython' -m uvicorn app.main:app --reload --port 8000"
 
 # 3. Start Next.js Frontend in new window
 Write-Host "[3/3] Starting Next.js Web on http://localhost:3000 ..." -ForegroundColor Yellow

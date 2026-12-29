@@ -24,7 +24,7 @@ backups/
 logs/
 celerybeat-schedule*
 
-# Node / Electron artifacts (web has its own context, exclude defensively)
+# Node build artifacts
 apps/web/node_modules/
 apps/web/.next/
 apps/web/out/
@@ -33,3 +33,7 @@ apps/web/out/
 data/*.csv
 data/*.zip
 data/*.parquet
+ml/models/**/*.pt
+ml/models/**/*.joblib
+reports/
+notebooks/

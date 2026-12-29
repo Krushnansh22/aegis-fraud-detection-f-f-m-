@@ -88,9 +88,9 @@ def check_http_endpoints() -> dict:
 
 def check_cross_env_prediction_parity() -> dict:
     import pandas as pd
-    from ml.behavioral.detector import BehavioralAnomalyDetector
-    from ml.supervised.champion import ChampionDetector
-    from ml.temporal.transformer import TemporalTransformerEngine
+    from ml.graph import BehavioralAnomalyDetector
+    from ml.training import ChampionDetector
+    from ml.temporal import TemporalTransformerEngine
 
     # Synthetic deterministic mini-cohort for exact cross-environment prediction parity
     base = datetime(2026, 9, 25, 10, 0, tzinfo=timezone.utc)
@@ -133,9 +133,9 @@ def check_cross_env_prediction_parity() -> dict:
 import json, sys, warnings
 from datetime import datetime, timedelta, timezone
 import pandas as pd
-from ml.behavioral.detector import BehavioralAnomalyDetector
-from ml.supervised.champion import ChampionDetector
-from ml.temporal.transformer import TemporalTransformerEngine
+from ml.graph import BehavioralAnomalyDetector
+from ml.training import ChampionDetector
+from ml.temporal import TemporalTransformerEngine
 
 base = datetime(2026, 9, 25, 10, 0, tzinfo=timezone.utc)
 rows = []
@@ -211,7 +211,7 @@ from sqlalchemy import update
 from app.db.database import AsyncSessionLocal
 from app.models.job import InvestigationJobRecord
 from app.services.job_store import claim_job_lease, create_job_with_outbox
-from ml.pipeline_stages import PIPELINE_STAGES
+from ml.training import PIPELINE_STAGES
 
 stages = [{{"stage": s["stage"], "label": s["label"], "status": "PENDING"}} for s in PIPELINE_STAGES]
 
@@ -268,7 +268,7 @@ asyncio.run(run())
 import asyncio, json, uuid
 from app.db.database import AsyncSessionLocal
 from app.services.job_store import create_job_with_outbox
-from ml.pipeline_stages import PIPELINE_STAGES
+from ml.training import PIPELINE_STAGES
 
 stages = [{{"stage": s["stage"], "label": s["label"], "status": "PENDING"}} for s in PIPELINE_STAGES]
 

@@ -347,6 +347,20 @@ export default function ModelIntelligencePage() {
                   <PostureField label="ROC-AUC" value={metric(model, ["roc_auc", "roc_auc_score", "auc"])} mono />
                   <PostureField label="Precision" value={metric(model, ["precision"])} mono />
                   <PostureField label="Recall" value={metric(model, ["recall"])} mono />
+                  <PostureField
+                    label="False-Alert Rate (FPR)"
+                    value={metric(model, ["fpr", "false_alert_rate", "false_positive_rate"])}
+                    mono
+                  />
+                  <PostureField
+                    label="Threshold calibration"
+                    value={
+                      model.metrics?.threshold != null
+                        ? `${metric(model, ["threshold"])}${model.calibration?.method ? ` (${asText(model.calibration.method)})` : ""}`
+                        : asText(model.calibration?.method)
+                    }
+                    mono
+                  />
                   <PostureField label="Probability calibrated" value={asText(model.calibration?.probability_calibrated)} />
                   <PostureField label="Calibration method" value={asText(model.calibration?.method)} />
                   <PostureField label="Used in fused score" value={model.used_in_fused_score ? "yes" : "no"} />

@@ -24,9 +24,9 @@ from app.services.kafka_transport import kafka_status
 from app.services.investigation_manager import investigation_manager
 from app.services.neo4j_graph import graph_status
 from app.services.pipeline_orchestrator import pipeline_orchestrator
-from ml.behavioral.detector import BEHAVIORAL_FEATURES
-from ml.drift import assess_feature_drift, assess_v21_feature_drift_from_transactions
-from ml.lifecycle import (
+from ml.graph import BEHAVIORAL_FEATURES
+from ml.temporal import assess_feature_drift, assess_v21_feature_drift_from_transactions
+from ml.training import (
     activate_model_version,
     approve_model_version,
     lifecycle_to_dict,

@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from ml.behavioral.detector import BehavioralAnomalyDetector  # noqa: E402
+from ml.graph import BehavioralAnomalyDetector  # noqa: E402
 
 
 def main() -> int:

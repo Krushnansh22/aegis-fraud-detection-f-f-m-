@@ -39,7 +39,7 @@ from app.services.audit_crypto import (
     verify_checkpoint_signature,
     verify_entry_signature,
 )
-from ml.features.privacy import mask_device_for_log, mask_ip_for_log, mask_location_for_log
+from ml.signals import mask_device_for_log, mask_ip_for_log, mask_location_for_log
 
 GENESIS_HASH = "0" * 64
 SYSTEM_CHAIN = "SYSTEM"

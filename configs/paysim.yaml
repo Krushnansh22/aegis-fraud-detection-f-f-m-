@@ -12,6 +12,10 @@ seed: 42
 # - "post_hoc_audit": adds post-transaction orig_balance_mismatch and dest_balance_mismatch
 #   (simulation artifact; reported separately and never used as headline benchmark).
 mode: realtime
+# When true, omit balance-derived features (oldbalanceOrg, oldbalanceDest,
+# full_drain_flag) for a balance-free realtime model. Default false preserves
+# the existing feature schema.
+balance_free: false
 
 split:
   time_col: step

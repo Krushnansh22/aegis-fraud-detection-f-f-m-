@@ -39,22 +39,22 @@ from evaluate_pipeline import (  # noqa: E402
     score_isolation_forest,
     score_xgboost,
 )
-from ml.behavioral.detector import BehavioralAnomalyDetector  # noqa: E402
-from ml.evaluation.generator_v3_1 import (  # noqa: E402
+from ml.graph import BehavioralAnomalyDetector  # noqa: E402
+from ml.evaluation import (  # noqa: E402
     ALL_ARCHETYPES,
     SEEN_ARCHETYPES,
     generate_v31_dataset,
 )
-from ml.evaluation.metrics import (  # noqa: E402
+from ml.evaluation import (  # noqa: E402
     average_precision,
     bootstrap_intervals,
     wilson_interval,
 )
-from ml.evaluation.signature_free import (  # noqa: E402
+from ml.evaluation import (  # noqa: E402
     fit_peer_model,
     signal_scores,
 )
-from ml.graph.engine_v2 import score_variants  # noqa: E402
+from ml.graph import score_variants  # noqa: E402
 
 
 GRAPH_VARIANTS = ("v1", "c1", "c2", "c3", "v2")
@@ -613,8 +613,8 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=20260201)
     parser.add_argument("--end-time", default="2026-11-05T00:00:00+00:00")
     parser.add_argument("--bootstrap", type=int, default=300)
-    parser.add_argument("--output", default="docs/evaluation/loao_results.json")
-    parser.add_argument("--markdown", default="docs/evaluation/LOAO.md")
+    parser.add_argument("--output", default="reports/loao_results.json")
+    parser.add_argument("--markdown", default="reports/LOAO.md")
     parser.add_argument("--archetypes", nargs="*", default=None)
     args = parser.parse_args()
 

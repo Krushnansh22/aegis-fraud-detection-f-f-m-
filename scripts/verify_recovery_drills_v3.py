@@ -41,7 +41,7 @@ from app.models.user import Organization  # noqa: E402
 from app.services.kafka_consumer import KafkaBusinessConsumer  # noqa: E402
 from app.services.kafka_transport import close_producer, envelope_to_kafka_bytes, _headers  # noqa: E402
 
-EVIDENCE = ROOT / "docs" / "v3" / "evidence" / "2026-12-18-recovery-drills-v3.json"
+EVIDENCE = ROOT / "reports" / "2026-12-18-recovery-drills-v3.json"
 PG = {"name": "aegis_v3_recovery_pg", "port": 55434, "password": "recovery_pg_pw_2026"}
 RP = {"name": "aegis_v3_recovery_rp", "port": 59093, "volume": "aegis_v3_recovery_rp_data"}
 
@@ -378,7 +378,7 @@ async def _outbox_crash_drill() -> dict[str, Any]:
 # 4) Ollama failure fallback + SSRF guard
 # --------------------------------------------------------------------------
 def _ollama_drill() -> dict[str, Any]:
-    from ml.llm.client import OllamaIntelligenceClient, validate_llm_endpoint
+    from ml.fusion import OllamaIntelligenceClient, validate_llm_endpoint
 
     settings.LLM_PROVIDER = "ollama"
     settings.OLLAMA_GENERATION_TIMEOUT_SECONDS = 2.0
@@ -429,10 +429,10 @@ async def main() -> int:
         "synthetic_data_only": True,
         "drills": {},
         "prior_drills_reference": [
-            "docs/v3/evidence/2026-12-18-live-failure-drills.json (Redis/Neo4j/ClickHouse outage + recovery)",
-            "docs/v3/evidence/2026-12-18-live-ml-outage.json (ML outage; no misleading NORMAL risk)",
-            "docs/v3/evidence/2026-12-18-live-restart-recovery.json (API restart)",
-            "docs/v3/evidence/2026-12-18-redis-aof-restart.json (Redis AOF restart persistence)",
+            "reports/2026-12-18-live-failure-drills.json (Redis/Neo4j/ClickHouse outage + recovery)",
+            "reports/2026-12-18-live-ml-outage.json (ML outage; no misleading NORMAL risk)",
+            "reports/2026-12-18-live-restart-recovery.json (API restart)",
+            "reports/2026-12-18-redis-aof-restart.json (Redis AOF restart persistence)",
         ],
     }
     try:

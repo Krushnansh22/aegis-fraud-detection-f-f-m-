@@ -45,8 +45,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from ml.behavioral.detector import BehavioralAnomalyDetector  # noqa: E402
-from ml.evaluation.metrics import average_precision  # noqa: E402
+from ml.graph import BehavioralAnomalyDetector  # noqa: E402
+from ml.evaluation import average_precision  # noqa: E402
 from evaluate_pipeline import (  # noqa: E402
     evaluate_aegis_signals,
     evaluate_method,
@@ -59,8 +59,8 @@ from evaluate_pipeline import (  # noqa: E402
 
 
 DATA_DIR = ROOT / "data"
-OUTPUT_JSON = ROOT / "docs" / "evaluation" / "public_datasets.json"
-OUTPUT_MD = ROOT / "docs" / "evaluation" / "PUBLIC_DATASETS.md"
+OUTPUT_JSON = ROOT / "reports" / "public_datasets.json"
+OUTPUT_MD = ROOT / "reports" / "PUBLIC_DATASETS.md"
 DEFAULT_SEED = 20260201
 PREVALENCES = (0.25, 0.05, 0.01)
 
@@ -702,7 +702,7 @@ def _evaluate_windows(
     for other_name in ("Plain Isolation Forest", "XGBoost", "AEGIS Graph"):
         if other_name not in methods:
             continue
-        from ml.evaluation.metrics import (
+        from ml.evaluation import (
             mcnemar_test,
             paired_bootstrap_difference,
             paired_recall_difference,

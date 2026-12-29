@@ -30,8 +30,8 @@ from app.services.ingestion import (
 )
 from app.services.investigation_store import persist_investigation
 from app.services.pipeline_orchestrator import pipeline_orchestrator
-from ml.preprocessing.csv_parser import iter_csv_chunks
-from ml.preprocessing.pipeline import DataQualityPipeline, PreprocessingReport
+from ml.preprocessing import iter_csv_chunks
+from ml.preprocessing import DataQualityPipeline, PreprocessingReport
 
 ProgressCallback = Callable[[str, int, str], None]
 

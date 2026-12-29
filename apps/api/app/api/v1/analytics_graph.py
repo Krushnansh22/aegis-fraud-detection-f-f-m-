@@ -188,16 +188,160 @@ async def update_alert(
     }
 
 
-@router.get("/graph/subgraph/{account_id}")
-async def get_subgraph(
+def _in_time_window(t, since: datetime | None, until: datetime | None) -> bool:
+    ts = t.timestamp
+    if ts is None:
+        return since is None and until is None
+    if ts.tzinfo is None:
+        ref = since or until
+        if ref is not None and ref.tzinfo is not None:
+            ts = ts.replace(tzinfo=ref.tzinfo)
+    if since is not None and ts < since:
+        return False
+    if until is not None and ts > until:
+        return False
+    return True
+
+
+async def _load_bounded_multihop(
+    db: AsyncSession,
+    org_id,
     account_id: str,
-    auth: CurrentAuth,
-    db: AsyncSession = Depends(get_db),
-    limit: int = Query(100, ge=1, le=500),
-    since: datetime | None = Query(None),
-    until: datetime | None = Query(None),
-):
-    org_id = require_org(auth)
+    *,
+    limit: int,
+    hops: int,
+    since: datetime | None,
+    until: datetime | None,
+) -> tuple[list, bool]:
+    """Breadth-first bounded transaction expansion up to ``hops`` hops."""
+    seen_ids: set = set()
+    collected: list = []
+    frontier: set[str] = {account_id}
+    truncated = False
+    for _depth in range(max(1, hops)):
+        if not frontier or len(collected) >= limit:
+            break
+        remaining = limit - len(collected)
+        stmt = (
+            select(Transaction)
+            .where(
+                Transaction.org_id == org_id,
+                (Transaction.sender_account_id.in_(list(frontier)))
+                | (Transaction.receiver_account_id.in_(list(frontier))),
+            )
+            .order_by(Transaction.timestamp.desc())
+            .limit(remaining + 1)
+        )
+        batch = list((await db.execute(stmt)).scalars().all())
+        fresh = []
+        for t in batch:
+            if t.id in seen_ids:
+                continue
+            if not _in_time_window(t, since, until):
+                continue
+            fresh.append(t)
+        if len(fresh) > remaining:
+            truncated = True
+            fresh = fresh[:remaining]
+        next_frontier: set[str] = set()
+        for t in fresh:
+            seen_ids.add(t.id)
+            collected.append(t)
+            next_frontier.add(t.sender_account_id)
+            next_frontier.add(t.receiver_account_id)
+        if len(collected) >= limit:
+            truncated = truncated or len(batch) > 0
+            break
+        frontier = next_frontier - frontier if _depth >= 0 else next_frontier
+        # Never re-expand from already visited nodes only; keep all current
+        # neighbours as frontier because edges are undirected for traversal.
+        frontier = next_frontier
+    return collected, truncated
+
+
+def _typed_nodes_and_edges(
+    *,
+    account_id: str,
+    accounts_set: set[str],
+    txs: list,
+    accs: dict[str, Account],
+    center_account_id: str,
+) -> tuple[list[dict], list[dict]]:
+    node_map: dict[str, dict] = {}
+    for aid in accounts_set:
+        acct = accs.get(aid)
+        node_map[aid] = {
+            "id": aid,
+            "kind": "account",
+            "label": aid,
+            "risk_level": acct.risk_level if acct else "LOW",
+            "risk_score": float(acct.composite_risk_score) if acct else 0.0,
+        }
+
+    edges: list[dict] = []
+    for t in txs:
+        sender = t.sender_account_id
+        receiver = t.receiver_account_id
+        sender_risk = node_map.get(sender, {}).get("risk_score", 0.0)
+        sender_level = node_map.get(sender, {}).get("risk_level", "LOW")
+        ts = t.timestamp.isoformat() if t.timestamp else None
+        edges.append(
+            {
+                "source": sender,
+                "target": receiver,
+                "amount": float(t.amount),
+                "relation": "TRANSFERRED_TO",
+                "timestamp": ts,
+                "transaction_id": t.transaction_id,
+                "transaction_type": t.transaction_type,
+            }
+        )
+        meta = t.metadata_json if isinstance(t.metadata_json, dict) else {}
+
+        def _add_entity(kind: str, raw_value, relation: str) -> None:
+            if raw_value is None:
+                return
+            value = str(raw_value).strip()
+            if not value:
+                return
+            nid = f"{kind}:{value}"
+            if nid not in node_map:
+                node_map[nid] = {
+                    "id": nid,
+                    "kind": kind,
+                    "label": value,
+                    "risk_level": sender_level,
+                    "risk_score": sender_risk,
+                }
+            edges.append(
+                {
+                    "source": sender,
+                    "target": nid,
+                    "amount": 0.0,
+                    "relation": relation,
+                    "timestamp": ts,
+                    "transaction_id": t.transaction_id,
+                    "transaction_type": t.transaction_type,
+                }
+            )
+
+        _add_entity("device", meta.get("device_id"), "USES_DEVICE")
+        _add_entity("beneficiary", meta.get("beneficiary_id"), "HAS_BENEFICIARY")
+        _add_entity("ip", meta.get("ip_address"), "USES_IP")
+
+    return list(node_map.values()), edges
+
+
+async def _build_subgraph(
+    db: AsyncSession,
+    org_id,
+    account_id: str,
+    *,
+    limit: int,
+    hops: int,
+    since: datetime | None,
+    until: datetime | None,
+) -> dict:
     source = "sql"
     degraded = False
     fallback_reason: str | None = None
@@ -205,10 +349,10 @@ async def get_subgraph(
     edges: list[dict] = []
     truncated = False
     returned_txs = 0
+    txs: list = []
 
-    # Phase 4 opt-in: prefer the durable Neo4j projection when reads are enabled.
-    # Any failure (driver missing, server down, auth error, timeout) degrades to
-    # the existing SQL path instead of surfacing a 500.
+    # Opt-in: prefer the durable Neo4j projection when reads are enabled.
+    # Any failure degrades to the SQL path instead of surfacing a 500.
     if graph_reads_enabled():
         try:
             projected = await query_account_subgraph(
@@ -223,11 +367,15 @@ async def get_subgraph(
             for edge in projected_edges[:limit]:
                 accounts_set.add(edge["source"])
                 accounts_set.add(edge["target"])
-                edges.append({
-                    "source": edge["source"],
-                    "target": edge["target"],
-                    "amount": float(edge["amount"]),
-                })
+                edges.append(
+                    {
+                        "source": edge["source"],
+                        "target": edge["target"],
+                        "amount": float(edge["amount"]),
+                        "relation": "TRANSFERRED_TO",
+                        "timestamp": edge.get("timestamp"),
+                    }
+                )
             returned_txs = len(edges)
             source = "neo4j"
         except Exception as exc:  # noqa: BLE001 - fall back, never 500
@@ -239,56 +387,52 @@ async def get_subgraph(
             )
 
     if source != "neo4j":
-        # Fetch limit + 1 to detect bounded truncation.
-        fetched = await load_direct_transactions(db, org_id, account_id, limit + 1)
-        truncated = len(fetched) > limit
-        txs = fetched[:limit]
-        if since is not None or until is not None:
-            # Apply the same optional occurrence window on the fallback path.
-            def _in_window(t) -> bool:
-                ts = t.timestamp
-                if ts is None or ts.tzinfo is None:
-                    ts = ts.replace(tzinfo=since.tzinfo) if since is not None and since.tzinfo else ts
-                if ts is None:
-                    return False
-                if since is not None and ts < since:
-                    return False
-                if until is not None and ts > until:
-                    return False
-                return True
-
-            txs = [t for t in txs if _in_window(t)]
-            truncated = truncated or len(fetched) > limit
+        txs, truncated = await _load_bounded_multihop(
+            db,
+            org_id,
+            account_id,
+            limit=limit,
+            hops=hops,
+            since=since,
+            until=until,
+        )
         for t in txs:
             accounts_set.add(t.sender_account_id)
             accounts_set.add(t.receiver_account_id)
-            edges.append({
-                "source": t.sender_account_id,
-                "target": t.receiver_account_id,
-                "amount": float(t.amount),
-            })
         returned_txs = len(txs)
 
     acc_q = select(Account).where(
         Account.org_id == org_id,
         Account.account_id.in_(list(accounts_set)),
     )
-
     accs = {a.account_id: a for a in (await db.execute(acc_q)).scalars().all()}
 
-    nodes = [
-        {
-            "id": aid,
-            "risk_level": accs[aid].risk_level if aid in accs else "LOW",
-            "risk_score": accs[aid].composite_risk_score if aid in accs else 0.0,
-        }
-        for aid in accounts_set
-    ]
+    if source == "neo4j":
+        nodes = [
+            {
+                "id": aid,
+                "kind": "account",
+                "label": aid,
+                "risk_level": accs[aid].risk_level if aid in accs else "LOW",
+                "risk_score": float(accs[aid].composite_risk_score) if aid in accs else 0.0,
+            }
+            for aid in accounts_set
+        ]
+        typed_edges = edges
+    else:
+        nodes, typed_edges = _typed_nodes_and_edges(
+            account_id=account_id,
+            accounts_set=accounts_set,
+            txs=txs,
+            accs=accs,
+            center_account_id=account_id,
+        )
 
     return {
         "nodes": nodes,
-        "edges": edges,
+        "edges": typed_edges,
         "center_account_id": account_id,
+        "hops": hops,
         "truncated": truncated,
         "warning": (
             f"Subgraph display truncated to {limit} transactions to prevent memory/UI exhaustion."
@@ -300,3 +444,108 @@ async def get_subgraph(
         "degraded": degraded,
         "fallback_reason": fallback_reason,
     }
+
+
+@router.get("/graph/subgraph/{account_id}")
+async def get_subgraph(
+    account_id: str,
+    auth: CurrentAuth,
+    db: AsyncSession = Depends(get_db),
+    limit: int = Query(100, ge=1, le=500),
+    since: datetime | None = Query(None),
+    until: datetime | None = Query(None),
+    hops: int = Query(2, ge=1, le=2),
+):
+    org_id = require_org(auth)
+    return await _build_subgraph(
+        db,
+        org_id,
+        account_id,
+        limit=limit,
+        hops=hops,
+        since=since,
+        until=until,
+    )
+
+
+@router.get("/graph/subgraph/{account_id}/export")
+async def export_subgraph(
+    account_id: str,
+    auth: CurrentAuth,
+    db: AsyncSession = Depends(get_db),
+    format: str = Query("json", pattern="^(json|graphml|gexf)$"),
+    limit: int = Query(200, ge=1, le=500),
+    since: datetime | None = Query(None),
+    until: datetime | None = Query(None),
+    hops: int = Query(2, ge=1, le=2),
+):
+    """Export the typed subgraph as JSON, GraphML or GEXF."""
+    import json as _json
+
+    from fastapi.responses import Response
+
+    org_id = require_org(auth)
+    payload = await _build_subgraph(
+        db,
+        org_id,
+        account_id,
+        limit=limit,
+        hops=hops,
+        since=since,
+        until=until,
+    )
+    if format == "json":
+        return Response(
+            content=_json.dumps(payload, default=str, indent=2),
+            media_type="application/json",
+            headers={
+                "Content-Disposition": f'attachment; filename="subgraph_{account_id}.json"'
+            },
+        )
+
+    try:
+        import networkx as nx
+    except ImportError as exc:  # pragma: no cover
+        raise HTTPException(500, "networkx is required for graph file export.") from exc
+
+    graph = nx.MultiDiGraph()
+    for node in payload["nodes"]:
+        graph.add_node(
+            str(node["id"]),
+            kind=str(node.get("kind", "account")),
+            label=str(node.get("label", node["id"])),
+            risk_level=str(node.get("risk_level", "LOW")),
+            risk_score=float(node.get("risk_score", 0.0)),
+        )
+    for edge in payload["edges"]:
+        graph.add_edge(
+            str(edge["source"]),
+            str(edge["target"]),
+            relation=str(edge.get("relation", "TRANSFERRED_TO")),
+            amount=float(edge.get("amount", 0.0)),
+            timestamp=str(edge.get("timestamp") or ""),
+            transaction_id=str(edge.get("transaction_id") or ""),
+        )
+    if format == "graphml":
+        import io
+
+        buf = io.BytesIO()
+        nx.write_graphml(graph, buf)
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/xml",
+            headers={
+                "Content-Disposition": f'attachment; filename="subgraph_{account_id}.graphml"'
+            },
+        )
+    import io
+
+    buf = io.BytesIO()
+    nx.write_gexf(graph, buf)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/gexf+xml",
+        headers={
+            "Content-Disposition": f'attachment; filename="subgraph_{account_id}.gexf"'
+        },
+    )

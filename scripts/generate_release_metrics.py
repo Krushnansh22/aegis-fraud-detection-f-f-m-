@@ -1,8 +1,8 @@
 """Generate verified release benchmark tables and artifact checksums from JSON reports.
 
 Reads machine-readable evaluation artifacts produced by AEGIS benchmark scripts
-and emits a unified JSON summary (`docs/evaluation/release_metrics_summary.json`)
-plus Markdown tables (`docs/evaluation/RELEASE_METRICS_TABLES.md`) so zero
+and emits a unified JSON summary (`reports/release_metrics_summary.json`)
+plus Markdown tables (`reports/RELEASE_METRICS_TABLES.md`) so zero
 numbers in release documentation are hand-transcribed.
 """
 from __future__ import annotations
@@ -131,7 +131,7 @@ def _render_markdown(summary: dict[str, Any]) -> str:
     lines: list[str] = [
         "# AEGIS v2.0.0 Machine-Generated Release Metrics Tables",
         "",
-        "Generated directly from `ml/models/*.json` and `docs/evaluation/public_datasets.json` via `scripts/generate_release_metrics.py`.",
+        "Generated directly from `ml/models/*.json` and `reports/public_datasets.json` via `scripts/generate_release_metrics.py`.",
         "",
         "## 1. Real-World ULB Credit Card Fraud (Single Transaction-Level Benchmark)",
         "",
@@ -202,7 +202,7 @@ def main() -> int:
     champ_meta = json.loads((ROOT / "ml" / "models" / "champion_model_meta.json").read_text(encoding="utf-8"))
     if_meta = json.loads((ROOT / "ml" / "models" / "isolation_forest_meta.json").read_text(encoding="utf-8"))
     tt_meta = json.loads((ROOT / "ml" / "models" / "temporal_transformer_meta.json").read_text(encoding="utf-8"))
-    pub = json.loads((ROOT / "docs" / "evaluation" / "public_datasets.json").read_text(encoding="utf-8"))
+    pub = json.loads((ROOT / "reports" / "public_datasets.json").read_text(encoding="utf-8"))
 
     rel_artifacts = [
         "ml/models/champion_model.joblib",
@@ -263,8 +263,8 @@ def main() -> int:
         "artifact_checksums": checksums,
     }
 
-    out_json = ROOT / "docs" / "evaluation" / "release_metrics_summary.json"
-    out_md = ROOT / "docs" / "evaluation" / "RELEASE_METRICS_TABLES.md"
+    out_json = ROOT / "reports" / "release_metrics_summary.json"
+    out_md = ROOT / "reports" / "RELEASE_METRICS_TABLES.md"
     out_json.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     out_md.write_text(_render_markdown(summary), encoding="utf-8")
     print(f"Wrote {out_json} and {out_md}")

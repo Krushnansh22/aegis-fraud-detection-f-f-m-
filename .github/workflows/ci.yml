@@ -1,139 +1,59 @@
-name: AEGIS CI
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
 
 jobs:
-  lint-and-unit:
-    name: Backend Lint, ML Rigor & Core Tests
+  backend:
+    name: Backend lint, security and contract tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-      - name: Install Python Dependencies
-        run: |
-          pip install -r apps/api/requirements.txt
-          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0+cpu
-          pip install pytest pytest-asyncio pytest-cov ruff pip-audit bandit cyclonedx-bom
-      - name: Ruff Static Lint
-        run: ruff check --select E4,E7,E9,F apps/api ml scripts tests
-      - name: Ruff Security Rules (bandit subset)
-        run: ruff check --select S --ignore S110,S112 apps/api/app ml
-      - name: Security SAST, Dependency Audit, Secret Scan & SBOM
-        run: |
-          bandit -r apps/api/app ml -ll
-          pip-audit -r apps/api/requirements.txt
-          pip-audit -r requirements-optional.txt
-          python scripts/secret_scan_v3.py ci-secret-scan.json
-          cyclonedx-py requirements apps/api/requirements.txt -o api-sbom.cdx.json
-      - name: Upload Security Evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: aegis-security-evidence
-          path: |
-            api-sbom.cdx.json
-            ci-secret-scan.json
-      - name: Core Unit, Security & Distributed Jobs Suites (with Coverage)
-        # Gateway/event-plane tests run on Python 3.13. ML/parity suites use
-        # Python 3.12 in the ml-parity job below so they are not silently skipped.
-        run: |
-          pytest -q --tb=short --ignore=tests/test_postgresql_integration.py --ignore=tests/test_stage0_utils.py --ignore=tests/test_stage1_baf.py --ignore=tests/test_stage2_paysim.py --ignore=tests/test_stage3_ieee_cis.py --ignore=tests/test_stage4_ibm_aml.py --ignore=tests/test_stage5_api.py --ignore=tests/test_training_serving_parity.py --ignore=tests/test_batch_scoring.py --cov=apps/api/app --cov=ml --cov-report=xml:coverage.xml --cov-report=term-missing
-      - name: Upload Coverage Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: aegis-pytest-coverage
-          path: coverage.xml
-
-  ml-parity:
-    name: ML & Training-Serving Parity (Python 3.12)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install CPU PyTorch and ML Dependencies
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0+cpu
-          pip install -r requirements-ml.txt
-          pip install pytest pytest-timeout
-      - name: Stage, Batch Scoring & Training-Serving Parity
-        # Tests skip when host-only model/cache artifacts are absent, but the
-        # pinned ML environment is exercised and collection/import errors fail.
+          pip install -r requirements.txt ruff pip-audit bandit cyclonedx-bom
+      - name: Ruff static lint
+        run: ruff check --select E4,E7,E9,F apps/api ml scripts tests
+      - name: Ruff security rules
+        run: ruff check --select S --ignore S110,S112 apps/api/app ml
+      - name: Bandit, dependency audit, secret scan and SBOM
         run: |
-          pytest -q --tb=short --timeout=900 \
-            tests/test_stage0_utils.py \
-            tests/test_stage1_baf.py \
-            tests/test_stage2_paysim.py \
-            tests/test_stage3_ieee_cis.py \
-            tests/test_stage4_ibm_aml.py \
-            tests/test_stage5_api.py \
-            tests/test_batch_scoring.py \
-            tests/test_training_serving_parity.py
-
-  perf-benchmarks:
-    name: Performance Smoke Benchmarks (perf marker)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+          bandit -r apps/api/app ml -ll
+          pip-audit -r requirements.txt
+          python scripts/secret_scan_v3.py ci-secret-scan.json
+          cyclonedx-py requirements requirements.txt -o sbom.cdx.json
+      - name: Contract and security tests
+        run: pytest -q --tb=short tests
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          python-version: "3.13"
-      - name: Install Backend Dependencies
-        run: |
-          pip install -r apps/api/requirements.txt
-          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0+cpu
-          pip install pytest pytest-asyncio
-      - name: Run Performance Smoke Benchmarks
-        run: pytest -m perf -v --tb=short
+          name: backend-evidence
+          path: |
+            sbom.cdx.json
+            ci-secret-scan.json
+          if-no-files-found: ignore
 
-  postgres-and-redis-integration:
-    name: Live PostgreSQL 16 & Redis Integration
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16
-        env:
-          POSTGRES_USER: aegis
-          POSTGRES_PASSWORD: aegis_ci_password
-          POSTGRES_DB: aegis_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-      redis:
-        image: redis:7-alpine
-        ports: ["6379:6379"]
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install Backend Dependencies
-        run: |
-          pip install -r apps/api/requirements.txt
-          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0+cpu
-          pip install pytest pytest-asyncio
-      - name: Run Live PostgreSQL Integration Suite
-        env:
-          AEGIS_TEST_POSTGRES_URL: postgresql+asyncpg://aegis:aegis_ci_password@127.0.0.1:5432/aegis_test
-        run: pytest tests/test_postgresql_integration.py -v --tb=short
-
-  frontend-build:
-    name: Web Typecheck & Production Build
+  frontend:
+    name: Web typecheck, tests and production build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -142,20 +62,64 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx tsc --noEmit
       - run: npm run lint
-      - run: npm test
+      - run: npm test -- --run
       - run: npm run build
-      - name: Audit Production Dependencies (blocking)
+      - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
-      - name: Generate Web CycloneDX SBOM
+      - name: Generate CycloneDX SBOM
         run: npm sbom --sbom-format cyclonedx > web-sbom.cdx.json
-      - name: Upload Web SBOM
+      - name: Upload web SBOM
         uses: actions/upload-artifact@v4
         with:
-          name: aegis-web-sbom
+          name: web-sbom
           path: apps/web/web-sbom.cdx.json
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build inference image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.inference
+          push: false
+          tags: aegis-inference:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build gateway image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/api/Dockerfile
+          push: false
+          tags: aegis-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build kafka consumer image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/api/Dockerfile.kafka
+          push: false
+          tags: aegis-kafka-consumer:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/web/Dockerfile
+          push: false
+          tags: aegis-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -75,6 +75,7 @@ async def emit_transaction_ingested(
     source: str = "ingestion",
     transaction_type: str | None = None,
     device_id: str | None = None,
+    beneficiary_id: str | None = None,
     ip_address: str | None = None,
     location: str | None = None,
     country: str | None = None,
@@ -112,6 +113,7 @@ async def emit_transaction_ingested(
     for key, value in (
         ("transaction_type", transaction_type),
         ("device_id", device_id),
+        ("beneficiary_id", beneficiary_id),
         ("ip_address", ip_address),
         ("location", location),
         ("country", country),

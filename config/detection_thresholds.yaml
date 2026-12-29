@@ -8,7 +8,7 @@
 cold_start_min_tx: 3
 
 # --- Account Balance Semantics (F1) ---
-# Confirmed via ml/preprocessing/schema_adapter.py ("Pre-transaction account balance") and sample CSV ledger.
+# Confirmed via ml/preprocessing.py ("Pre-transaction account balance") and sample CSV ledger.
 balance_is_pre_tx: true
 # Trigger threshold when single debit consumes >= 85% of pre-tx balance alongside ATO context.
 balance_drain_alert_ratio: 0.85

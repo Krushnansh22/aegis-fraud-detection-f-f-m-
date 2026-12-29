@@ -29,14 +29,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from ml.behavioral.detector import BehavioralAnomalyDetector, BEHAVIORAL_FEATURES  # noqa: E402
-from ml.evaluation.metrics import (  # noqa: E402
+from ml.graph import BehavioralAnomalyDetector, BEHAVIORAL_FEATURES  # noqa: E402
+from ml.evaluation import (  # noqa: E402
     alert_budget_metrics,
     average_precision,
     precision_at_recall,
     recall_at_precision,
 )
-from ml.model_store import atomic_write_json, load_manifest, sha256_file  # noqa: E402
+from ml.registry import atomic_write_json, load_manifest, sha256_file  # noqa: E402
 from evaluate_pipeline import (  # noqa: E402
     _dataframe_sha256,
     _git_info,

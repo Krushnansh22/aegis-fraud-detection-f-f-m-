@@ -18,6 +18,7 @@ const DATASET_OPTIONS = [
   { value: "ieee_cis", label: "IEEE-CIS (Card)" },
   { value: "paysim", label: "PaySim (Wallet)" },
   { value: "ibm_aml", label: "IBM AML (Transfer)" },
+  { value: "elliptic", label: "Elliptic (Bitcoin Graph)" },
 ];
 
 const BAND_OPTIONS = [

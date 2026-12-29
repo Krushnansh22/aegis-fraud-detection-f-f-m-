@@ -29,10 +29,10 @@ from app.services.ingestion import (
 from app.services.investigation_store import persist_investigation
 from app.services.pipeline_orchestrator import AegisPipelineOrchestrator, pipeline_orchestrator
 from app.services.transaction_loader import load_account_subgraph_transactions
-from ml.features.p0_signals import P0Config
-from ml.fusion.engine_v2 import LayerEvidenceInput
-from ml.fusion.evidence import LayerScore, UnifiedRiskProfile
-from ml.ingestion.xrpl_adapter import (
+from ml.signals import P0Config
+from ml.fusion import LayerEvidenceInput
+from ml.fusion import LayerScore, UnifiedRiskProfile
+from ml.preprocessing import (
     DEFAULT_CONVERSION_RATES_TO_XRP,
     XrplAdapterConfig,
     XrplIngestionAdapter,

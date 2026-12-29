@@ -22,7 +22,7 @@ from app.core.dependencies import (
 from app.db.database import get_db
 from app.models.transaction import Account, Transaction
 from app.services.ingestion import validate_upload_filename
-from ml.preprocessing.schema_adapter import (
+from ml.preprocessing import (
     CANONICAL_REQUIRED_COLUMNS,
     DatasetSchemaAdapter,
     MAX_FILE_SIZE_BYTES,
@@ -520,7 +520,7 @@ async def pre_validate_dataset(
 
     try:
         if ext == "csv":
-            from ml.preprocessing.csv_parser import robust_read_csv
+            from ml.preprocessing import robust_read_csv
             sample_df = robust_read_csv(first_chunk, nrows=50)
         else:
             import json
@@ -613,7 +613,7 @@ async def upload_transactions(
         await file.seek(0)
         file_bytes = await file.read()
         if ext == "csv":
-            from ml.preprocessing.csv_parser import robust_read_csv
+            from ml.preprocessing import robust_read_csv
             df = await asyncio.to_thread(robust_read_csv, file_bytes)
         else:
             data = json.loads(file_bytes.decode("utf-8"))

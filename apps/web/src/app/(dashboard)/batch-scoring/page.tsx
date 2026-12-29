@@ -23,6 +23,7 @@ const DATASET_CHOICES: Array<{ value: MlDataset; label: string; hint: string }> 
   { value: "ieee_cis", label: "IEEE-CIS (Card Payment)", hint: "Required: TransactionDT, TransactionAmt" },
   { value: "paysim", label: "PaySim (Mobile Wallet)", hint: "Required: step, type, amount, nameOrig, oldbalanceOrg, nameDest, oldbalanceDest" },
   { value: "ibm_aml", label: "IBM AML (Account Transfer)", hint: "Required: timestamp_sec/Timestamp, from_account, to_account, amount_paid, amount_received" },
+  { value: "elliptic", label: "Elliptic (Bitcoin Graph)", hint: "Required: time_step; f1..fN node features optional, degree features default to zero without an edge list" },
 ];
 
 export default function BatchScoringPage() {

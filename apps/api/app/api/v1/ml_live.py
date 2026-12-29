@@ -25,12 +25,14 @@ from app.services.ml_case_service import (
     create_case_from_ml_event,
     derive_cluster_id,
 )
+from app.services.live_clusters import build_live_clusters
 from app.services.ml_client import (
     MLServiceClient,
     MLServiceUnavailableError,
     MLServiceValidationError,
     get_ml_client,
 )
+from app.services.realtime_features import enrich_realtime_record
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -98,7 +100,7 @@ def _sanitize_record_summary(
 class MlScoreRequest(BaseModel):
     """Payload for POST /api/v1/ml/score."""
 
-    dataset: Literal["baf", "ieee_cis", "paysim", "ibm_aml"]
+    dataset: Literal["baf", "ieee_cis", "paysim", "ibm_aml", "elliptic"]
     mode: Literal["realtime", "replay", "post_hoc_audit"] = "realtime"
     top_k: int = Field(default=5, ge=1, le=20)
     explain: bool = Field(default=True)
@@ -184,11 +186,22 @@ async def score_live_event(
             detail="record must be non-empty in realtime mode.",
         )
 
+    record_to_score = dict(payload.record)
+    if not is_replay:
+        # Enrich stateless realtime records with tenant transaction history
+        # from persisted transactions so feature_completeness reflects history.
+        record_to_score, _lookup = await enrich_realtime_record(
+            db,
+            org_id=require_org(auth),
+            dataset=payload.dataset,
+            record=record_to_score,
+        )
+
     t0 = time.perf_counter()
     try:
         if payload.dataset == "baf":
             result = await ml_client.score_account_onboarding(
-                record=payload.record,
+                record=record_to_score,
                 top_k=payload.top_k,
                 explain=payload.explain,
                 mode=payload.mode,
@@ -197,7 +210,7 @@ async def score_live_event(
             )
         else:
             result = await ml_client.score_transaction(
-                record=payload.record,
+                record=record_to_score,
                 dataset=payload.dataset,
                 mode=payload.mode,
                 top_k=payload.top_k,
@@ -245,7 +258,7 @@ async def score_live_event(
         risk_band=risk_band,
         latency_ms=latency_ms,
         top_reasons_json=top_reasons,
-        record_summary_json=_sanitize_record_summary(payload.record, payload.dataset, payload.mode),
+        record_summary_json=_sanitize_record_summary(record_to_score, payload.dataset, payload.mode),
         created_by=str(auth.user.id),
         created_at=now,
     )
@@ -325,7 +338,7 @@ async def score_live_event(
 async def get_replay_samples(
     auth: CurrentAuth,
     ml_client: Annotated[MLServiceClient, Depends(get_ml_client)],
-    dataset: Literal["baf", "ieee_cis", "paysim", "ibm_aml"] = Query(...),
+    dataset: Literal["baf", "ieee_cis", "paysim", "ibm_aml", "elliptic"] = Query(...),
     limit: int = Query(default=8, ge=1, le=50),
 ) -> dict[str, Any]:
     """Fetch sample test-split transactions for replay mode."""
@@ -341,10 +354,42 @@ async def get_replay_samples(
         ) from exc
 
 
+def _read_metrics_fpr() -> dict[tuple[str, str], float]:
+    """Look up false-positive rate at the chosen threshold from report JSONs."""
+    import json
+
+    fpr_map: dict[tuple[str, str], float] = {}
+    reports_dir = REPO_ROOT / "reports"
+    if not reports_dir.is_dir():
+        return fpr_map
+    for path in reports_dir.glob("*_metrics.json"):
+        if path.name == "paysim_post_hoc_audit.json":
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        dataset = str(payload.get("dataset") or "").strip()
+        models = payload.get("models") or {}
+        if not dataset or not isinstance(models, dict):
+            continue
+        for model_name, info in models.items():
+            if not isinstance(info, dict):
+                continue
+            test = info.get("test") or {}
+            cm = test.get("confusion_matrix") or {}
+            tn = float(cm.get("tn") or 0)
+            fp = float(cm.get("fp") or 0)
+            if tn + fp > 0:
+                fpr_map[(dataset, str(model_name))] = round(fp / (tn + fp), 6)
+    return fpr_map
+
+
 def _read_model_comparison_csv() -> list[dict[str, Any]]:
     csv_path = REPO_ROOT / "reports" / "model_comparison.csv"
     if not csv_path.is_file():
         return []
+    fpr_map = _read_metrics_fpr()
     rows: list[dict[str, Any]] = []
     with csv_path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -360,6 +405,10 @@ def _read_model_comparison_csv() -> list[dict[str, Any]]:
                         parsed[k] = float(v)
                     except ValueError:
                         parsed[k] = v
+            key = (str(parsed.get("dataset") or ""), str(parsed.get("model") or ""))
+            fpr = fpr_map.get(key)
+            parsed["false_alert_rate"] = fpr
+            parsed["fpr"] = fpr
             rows.append(parsed)
     return rows
 
@@ -393,7 +442,7 @@ async def list_ml_models(
         },
         "limitations": (
             "Research prototype trained on public and synthetic datasets (BAF, IEEE-CIS, PaySim, "
-            "IBM AML Small); not validated on live customer or UPI/NEFT production rails. "
+            "IBM AML Small, Elliptic); not validated on live customer or UPI/NEFT production rails. "
             "PaySim and IBM AML are synthetic benchmarks, and PaySim scores are inflated by a "
             "simulator artifact (full_drain_flag) and must not be read as real-world accuracy."
         ),
@@ -557,15 +606,24 @@ async def get_ml_clusters(
 ) -> dict[str, Any]:
     """Fetch flagged mule/fraud account clusters from the ML service, annotated with linked case_id."""
     org_uuid = require_org(auth)
+    data: dict[str, Any]
     try:
         data = await ml_client.fetch_clusters(limit=limit)
-    except MLServiceUnavailableError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="ML service is offline; cannot load flagged account clusters.",
-        ) from exc
+    except MLServiceUnavailableError:
+        data = {"clusters": [], "source": "live_sql"}
 
     clusters = list(data.get("clusters") or [])
+    # Merge live tenant clusters derived from persisted transactions/account
+    # risk so the explorer is not limited to static cached parquet rings.
+    try:
+        live = await build_live_clusters(db, org_id=org_uuid, max_clusters=limit)
+        existing_ids = {str(c.get("cluster_id")) for c in clusters}
+        clusters = [c for c in live if str(c.get("cluster_id")) not in existing_ids] + clusters
+        clusters = clusters[: max(limit, len(live))]
+        if live and data.get("source") in (None, "live_sql", "cached_parquet_graphs"):
+            data["source"] = "live_sql+cached" if data.get("clusters") else "live_sql"
+    except Exception:  # noqa: BLE001 - live cluster merge is best effort
+        logger.exception("Failed to build live SQL clusters for org_id=%s", org_uuid)
     cluster_ids: list[str] = []
     for cl in clusters:
         cid = derive_cluster_id(cl)
@@ -662,7 +720,7 @@ async def create_case_from_ml_cluster(
 async def get_batch_schema(
     auth: CurrentAuth,
     ml_client: Annotated[MLServiceClient, Depends(get_ml_client)],
-    dataset: Literal["baf", "ieee_cis", "paysim", "ibm_aml"] = Query(...),
+    dataset: Literal["baf", "ieee_cis", "paysim", "ibm_aml", "elliptic"] = Query(...),
 ) -> dict[str, Any]:
     """Proxy expected CSV schema for batch upload preview."""
     require_org(auth)
@@ -743,7 +801,7 @@ async def score_batch_upload(
     db: Annotated[AsyncSession, Depends(get_db)],
     ml_client: Annotated[MLServiceClient, Depends(get_ml_client)],
     file: Annotated[UploadFile, File()],
-    dataset: Literal["baf", "ieee_cis", "paysim", "ibm_aml"] = Query(...),
+    dataset: Literal["baf", "ieee_cis", "paysim", "ibm_aml", "elliptic"] = Query(...),
     column_mapping: str | None = Form(default=None),
     column_mapping_q: str | None = Query(default=None, alias="column_mapping"),
 ) -> dict[str, Any]:

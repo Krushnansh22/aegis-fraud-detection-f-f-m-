@@ -13,7 +13,7 @@ const ACCOUNT_ID = process.env.AEGIS_LIVE_ACCOUNT_ID || "";
 const TX_ID = process.env.AEGIS_LIVE_TX_ID || "";
 const SHOT_DIR =
   process.env.AEGIS_LIVE_SHOT_DIR ||
-  path.resolve(__dirname, "../../../../docs/v3/evidence");
+  path.resolve(__dirname, "../../../../reports");
 
 test.describe("Live stack E2E (real API, no demo mode)", () => {
   test.skip(

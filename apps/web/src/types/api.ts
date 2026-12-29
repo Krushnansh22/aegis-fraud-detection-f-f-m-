@@ -64,8 +64,12 @@ export interface AlertItem {
   description?: string;
 }
 
+export type GraphNodeKind = "account" | "device" | "beneficiary" | "ip";
+
 export interface GraphNode {
   id: string;
+  kind?: GraphNodeKind;
+  label?: string;
   risk_level: string;
   risk_score: number;
 }
@@ -74,15 +78,67 @@ export interface GraphEdge {
   source: string;
   target: string;
   amount: number;
+  relation?: string;
+  timestamp?: string | null;
+  transaction_id?: string;
+  transaction_type?: string | null;
 }
 
 export interface GraphSubgraph {
   nodes: GraphNode[];
   edges: GraphEdge[];
   center_account_id: string;
+  hops?: number;
   truncated?: boolean;
   warning?: string | null;
   total_returned_txs?: number;
+  source?: string;
+  degraded?: boolean;
+}
+
+export interface GraphImportAccountView {
+  account_id: string;
+  incoming_count: number;
+  outgoing_count: number;
+  incoming_sum: number;
+  outgoing_sum: number;
+  distinct_senders: number;
+  distinct_receivers: number;
+  devices: string[];
+  beneficiaries: string[];
+  heuristic_score: number;
+  flagged: boolean;
+  reasons: string[];
+  label: boolean | null;
+  retention_ratio: number | null;
+}
+
+export interface GraphImportResult {
+  counts: {
+    accounts: number;
+    devices: number;
+    beneficiaries: number;
+    transfers: number;
+    transactions_inserted: number;
+    transactions_skipped: number;
+    labelled_accounts: number;
+  };
+  evaluation: {
+    evaluated: boolean;
+    reason?: string;
+    labelled_accounts?: number;
+    precision: number | null;
+    recall: number | null;
+    false_alert_rate: number | null;
+    threshold_calibrated: boolean;
+    confusion: { tp: number; fp: number; tn: number; fn: number };
+    method?: string;
+  };
+  comparison: {
+    flagged_example: GraphImportAccountView | null;
+    cleared_legitimate_example: GraphImportAccountView | null;
+  };
+  accounts: GraphImportAccountView[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -402,7 +458,7 @@ export interface AuditEventsResponse extends Paginated<AuditEventItem> {
 /* Live ML Service Gateway (/api/v1/ml/*)                             */
 /* ------------------------------------------------------------------ */
 
-export type MlDataset = "baf" | "ieee_cis" | "paysim" | "ibm_aml";
+export type MlDataset = "baf" | "ieee_cis" | "paysim" | "ibm_aml" | "elliptic";
 
 export interface MlTopReason {
   feature: string;
@@ -524,9 +580,14 @@ export interface MlModelComparisonRow {
   roc_auc: number | null;
   recall_at_1pct_fpr: number | null;
   precision_at_1000: number | null;
+  precision_at_k?: number | null;
   f1: number | null;
   ece: number | null;
   prevalence: number | null;
+  eval_prevalence?: number | null;
+  threshold?: number | null;
+  false_alert_rate?: number | null;
+  fpr?: number | null;
   status: string;
 }
 
@@ -555,6 +616,8 @@ export interface MlClusterEdge {
   target: string;
   amount: number;
   relation: string;
+  timestamp?: string | null;
+  transaction_id?: string;
 }
 
 export interface MlClusterGroup {

@@ -34,7 +34,7 @@ from evaluate_pipeline import (  # noqa: E402
     score_isolation_forest,
     score_xgboost,
 )
-from ml.evaluation.leak_audit import (  # noqa: E402
+from ml.evaluation import (  # noqa: E402
     constant_columns,
     feature_table,
     high_leak_features,
@@ -123,7 +123,7 @@ def _render(report: dict) -> str:
         ]
     )
     if not report["constant_features"]:
-        lines.append("| _none_ | — | — | — | No zero-variance columns were found. |")
+        lines.append("| _none_ | â€” | â€” | â€” | No zero-variance columns were found. |")
     else:
         for row in report["constant_features"]:
             lines.append(
@@ -183,8 +183,8 @@ def main() -> int:
     parser.add_argument("--mules", type=int, default=228)
     parser.add_argument("--seed", type=int, default=20260201)
     parser.add_argument("--end-time", default="2026-11-05T00:00:00+00:00")
-    parser.add_argument("--output", default="docs/evaluation/leak_audit.json")
-    parser.add_argument("--markdown", default="docs/evaluation/LEAK_AUDIT.md")
+    parser.add_argument("--output", default="reports/leak_audit.json")
+    parser.add_argument("--markdown", default="reports/LEAK_AUDIT.md")
     args = parser.parse_args()
 
     split = build_time_split(

@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ml.pipeline_stages import PIPELINE_STAGES  # noqa: E402
+from ml.training import PIPELINE_STAGES  # noqa: E402
 
 OUTPUT = ROOT / "apps" / "web" / "src" / "lib" / "pipelineStages.ts"
 

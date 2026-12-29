@@ -8,7 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ml.evaluation.scientific_validation import run_multi_seed_validation  # noqa: E402
+from ml.evaluation import run_multi_seed_validation  # noqa: E402
 
 
 def main() -> int:

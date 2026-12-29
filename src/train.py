@@ -13,6 +13,11 @@ import pandas as pd
 import yaml
 
 from src.data_loaders.baf import load_baf_variant
+from src.data_loaders.elliptic import (
+    load_elliptic,
+    load_elliptic_edgelist,
+    split_elliptic_by_time,
+)
 from src.data_loaders.base import assert_no_temporal_leakage, chronological_split
 from src.data_loaders.ibm_aml import load_ibm_aml_small
 from src.data_loaders.ieee_cis import load_ieee_cis
@@ -27,6 +32,7 @@ from src.evaluation.metrics import (
 )
 from src.evaluation.reporting import update_comparison_tables
 from src.features.baf_features import add_baf_features
+from src.features.elliptic_features import add_elliptic_graph_features
 from src.features.ibm_aml_features import (
     add_ibm_aml_tabular_features,
     build_ibm_aml_link_graph,
@@ -319,7 +325,9 @@ def run_paysim_stage(
     split_cfg = cfg["split"]
 
     df = load_paysim(raw_dir=raw_dir, cache_dir=cache_dir)
-    feat_df, num_cols, cat_cols = add_paysim_features(df, mode=mode)
+    feat_df, num_cols, cat_cols = add_paysim_features(
+        df, mode=mode, balance_free=bool(cfg.get("balance_free", False))
+    )
     del df
     release_memory()
 
@@ -618,9 +626,70 @@ def run_ibm_aml_stage(cfg: dict[str, Any], models_override: list[str] | None = N
     return payload
 
 
+def run_elliptic_stage(cfg: dict[str, Any], models_override: list[str] | None = None) -> dict[str, Any]:
+    cfg = _stage_config(cfg, models_override is not None)
+    seed = int(cfg.get("seed", 42))
+    seed_everything(seed)
+    tracker = MemoryTracker()
+
+    raw_dir = ROOT / cfg.get("raw_dir", "data/raw/elliptic")
+    cache_dir = ROOT / cfg.get("cache_dir", "cache/elliptic")
+    reports_dir = ROOT / cfg.get("reports_dir", "reports")
+    split_cfg = cfg.get("split", {})
+    max_hop = int(cfg.get("graph", {}).get("max_hop", 2))
+
+    nodes = load_elliptic(raw_dir=raw_dir, cache_dir=cache_dir)
+    edges = load_elliptic_edgelist(raw_dir=raw_dir)
+    feat_df, num_cols, cat_cols = add_elliptic_graph_features(nodes, edges, max_hop=max_hop)
+    del nodes
+
+    split = split_elliptic_by_time(
+        feat_df,
+        train_max_step=int(split_cfg.get("train_max_step", 34)),
+        val_max_step=int(split_cfg.get("val_max_step", 42)),
+    )
+    train_df = split.train[split.train["label"] >= 0].reset_index(drop=True)
+    val_df = split.val[split.val["label"] >= 0].reset_index(drop=True)
+    test_df = split.test[split.test["label"] >= 0].reset_index(drop=True)
+    assert_no_temporal_leakage(train_df, val_df, test_df, "time_step")
+
+    y_train = train_df["label"].to_numpy(dtype=np.int64)
+    y_val = val_df["label"].to_numpy(dtype=np.int64)
+    y_test = test_df["label"].to_numpy(dtype=np.int64)
+    preprocessor = TabularPreprocessor(num_cols, cat_cols, "label", scale_numeric=True)
+    x_train = preprocessor.fit_transform(train_df)
+    x_val = preprocessor.transform(val_df)
+    x_test = preprocessor.transform(test_df)
+    drift_rows = compute_drift_report(train_df, test_df, num_cols[:20])
+    del feat_df, train_df, val_df, test_df, split
+    release_memory()
+
+    suite = _train_tabular_suite(
+        "elliptic", cfg, x_train, y_train, x_val, y_val, x_test, y_test, preprocessor, tracker, models_override
+    )
+    mem_stats = tracker.sample()
+    payload = {
+        "dataset": "elliptic",
+        "best_model": suite["best_model"],
+        "models": suite["models"],
+        "shap_top_features": suite["shap_top_features"],
+        "drift_top_features": drift_rows[:10],
+        "resources": {
+            "peak_rss_gb": round(mem_stats["peak_rss_gb"], 3),
+            "peak_vram_gb": round(mem_stats["peak_vram_gb"], 3),
+            **hardware_summary(ROOT),
+        },
+    }
+    payload.update(cfg["_run_provenance"])
+    save_metrics_json(payload, reports_dir / "elliptic_metrics.json")
+    update_comparison_tables(reports_dir)
+    release_memory()
+    return payload
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AEGIS unified ML training CLI.")
-    parser.add_argument("--dataset", required=True, choices=["baf", "paysim", "ieee_cis", "ibm_aml"])
+    parser.add_argument("--dataset", required=True, choices=["baf", "paysim", "ieee_cis", "ibm_aml", "elliptic"])
     parser.add_argument("--model", default="all", help="Model name or 'all' from config.")
     parser.add_argument("--config", type=Path, required=True, help="Path to YAML config.")
     parser.add_argument("--mode", default=None, help="Optional PaySim mode override (realtime | post_hoc_audit).")
@@ -636,6 +705,7 @@ def main(argv: list[str] | None = None) -> int:
             "baf": run_baf_stage,
             "ieee_cis": run_ieee_cis_stage,
             "ibm_aml": run_ibm_aml_stage,
+            "elliptic": run_elliptic_stage,
         }
         res = runners[args.dataset](cfg, models_override=models_override)
     logger.info(

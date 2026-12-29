@@ -36,7 +36,7 @@ from app.services.job_store import (
 from app.services.pipeline_orchestrator import pipeline_orchestrator
 from app.services.transaction_loader import load_account_subgraph_transactions
 from app.worker.celery_app import celery_app
-from ml.pipeline_stages import PIPELINE_STAGES, validate_stage_order
+from ml.training import PIPELINE_STAGES, validate_stage_order
 
 
 def _compute_progress(stages: list[dict[str, Any]]) -> float:

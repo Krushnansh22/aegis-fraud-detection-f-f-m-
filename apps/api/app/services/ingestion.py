@@ -18,13 +18,14 @@ from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.transaction import Account, Transaction
-from ml.features.p0_signals import OPTIONAL_TELEMETRY_COLUMNS
+from ml.signals import OPTIONAL_TELEMETRY_COLUMNS
 
 PERSISTED_OPTIONAL_COLUMNS: tuple[str, ...] = (
     *OPTIONAL_TELEMETRY_COLUMNS,
     "source_country",
     "destination_country",
     "ja3_hash",
+    "narration",
 )
 
 SQLITE_IN_CHUNK = 500
@@ -209,7 +210,7 @@ async def persist_transactions(
                     s_val = str(val).strip()
                     if s_val and s_val.lower() not in {"nan", "none", "null"}:
                         if opt_col == "ja3_hash":
-                            from ml.features.p0_signals import normalize_valid_ja3
+                            from ml.signals import normalize_valid_ja3
 
                             s_val = normalize_valid_ja3(s_val)
                             if not s_val:
@@ -276,6 +277,7 @@ async def persist_transactions(
                     source=event_source_value,
                     transaction_type=rec.get("transaction_type"),
                     device_id=meta.get("device_id"),
+                    beneficiary_id=meta.get("beneficiary_id"),
                     ip_address=meta.get("ip_address"),
                     location=meta.get("location"),
                     country=meta.get("country") or meta.get("source_country"),

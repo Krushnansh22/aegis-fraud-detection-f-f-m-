@@ -1,0 +1,35 @@
+dataset: elliptic
+raw_dir: data/raw/elliptic
+cache_dir: cache/elliptic
+mlflow_dir: mlruns
+models_dir: models/elliptic
+reports_dir: reports
+seed: 42
+
+mode: realtime
+
+split:
+  time_col: time_step
+  train_max_step: 34
+  val_max_step: 42
+
+graph:
+  max_hop: 2
+
+cost:
+  missed_fraud: 15.0
+  false_alert: 1.0
+  min_threshold: 0.05
+
+models:
+  - logistic_regression
+  - lightgbm
+  - xgboost
+
+optuna:
+  trials: 4
+  timeout_sec: 120
+
+imbalance_strategy: class_weight
+precision_k: 1000
+shap_sample_rows: 2000

@@ -28,23 +28,23 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
-from ml.behavioral.detector import BEHAVIORAL_FEATURES, BehavioralAnomalyDetector  # noqa: E402
-from ml.evaluation.generator_v3 import STRUCTURING_NO_TOPOLOGY  # noqa: E402
-from ml.evaluation.generator_v3_1 import generate_v31_dataset  # noqa: E402
-from ml.evaluation.generator_v4 import generate_v4_dataset  # noqa: E402
-from ml.evaluation.metrics import select_threshold_for_fpr  # noqa: E402
-from ml.evaluation.provenance import verify_temporal_entity_split  # noqa: E402
-from ml.features.extractor_v2 import FEATURE_NAMES_V2, FeatureExtractorV2  # noqa: E402
-from ml.fusion.engine_v2 import (  # noqa: E402
+from ml.graph import BEHAVIORAL_FEATURES, BehavioralAnomalyDetector  # noqa: E402
+from ml.evaluation import STRUCTURING_NO_TOPOLOGY  # noqa: E402
+from ml.evaluation import generate_v31_dataset  # noqa: E402
+from ml.evaluation import generate_v4_dataset  # noqa: E402
+from ml.evaluation import select_threshold_for_fpr  # noqa: E402
+from ml.evaluation import verify_temporal_entity_split  # noqa: E402
+from ml.signals import FEATURE_NAMES_V2, FeatureExtractorV2  # noqa: E402
+from ml.fusion import (  # noqa: E402
     EvidenceFusionV2,
     FusionStudyMethods,
     LayerEvidenceInput,
 )
-from ml.graph.gnn_model import build_causal_graph_tensors, train_and_evaluate_gnn  # noqa: E402
-from ml.graph.intelligence_v2 import GraphIntelligenceV2  # noqa: E402
-from ml.supervised.champion import compute_full_metrics, train_and_select_champion  # noqa: E402
-from ml.temporal.engine import TemporalAnalysisEngine  # noqa: E402
-from ml.temporal.models_v2 import build_sequence_tensors_v2, train_and_evaluate_sequence_model  # noqa: E402
+from ml.graph import build_causal_graph_tensors, train_and_evaluate_gnn  # noqa: E402
+from ml.graph import GraphIntelligenceV2  # noqa: E402
+from ml.training import compute_full_metrics, train_and_select_champion  # noqa: E402
+from ml.temporal import TemporalAnalysisEngine  # noqa: E402
+from ml.temporal import build_sequence_tensors_v2, train_and_evaluate_sequence_model  # noqa: E402
 
 
 V31_ALL_ARCHETYPES = (

@@ -37,7 +37,7 @@ from app.services.job_store import (
     recover_stale_distributed_jobs,
 )
 from app.worker.tasks import _enqueue_celery_task, run_investigation_task
-from ml.pipeline_stages import PIPELINE_STAGES
+from ml.training import PIPELINE_STAGES
 
 
 def _stages():

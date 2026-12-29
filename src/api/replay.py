@@ -8,7 +8,9 @@ from typing import Any
 import pandas as pd
 
 from src.data_loaders.base import chronological_split
+from src.data_loaders.elliptic import load_elliptic, load_elliptic_edgelist, split_elliptic_by_time
 from src.features.baf_features import add_baf_features
+from src.features.elliptic_features import add_elliptic_graph_features
 from src.features.ibm_aml_features import add_ibm_aml_tabular_features
 from src.features.ieee_cis_features import (
     add_ieee_cis_point_in_time_features,
@@ -23,6 +25,7 @@ LABEL_COL_BY_DATASET: dict[str, str] = {
     "ieee_cis": "isFraud",
     "paysim": "isFraud",
     "ibm_aml": "is_laundering",
+    "elliptic": "label",
 }
 
 
@@ -71,6 +74,15 @@ def _build_test_replay_df(dataset: str, cache_root: Path) -> pd.DataFrame:
         split = chronological_split(feat_df, "timestamp_sec", 0.70, 0.15)
         test_df = split.test.reset_index(drop=True)
         test_df["replay_tx_id"] = [str(i) for i in range(len(test_df))]
+        return test_df
+
+    if dataset == "elliptic":
+        nodes = load_elliptic(raw_dir=ROOT / "data" / "raw" / "elliptic", cache_dir=cache_root / "elliptic")
+        edges = load_elliptic_edgelist(ROOT / "data" / "raw" / "elliptic")
+        feat_df, _, _ = add_elliptic_graph_features(nodes, edges, max_hop=2)
+        split = split_elliptic_by_time(feat_df)
+        test_df = split.test[split.test["label"] >= 0].reset_index(drop=True)
+        test_df["replay_tx_id"] = test_df["tx_id"].astype(str)
         return test_df
 
     raise ValueError(f"Unsupported replay dataset: {dataset}")

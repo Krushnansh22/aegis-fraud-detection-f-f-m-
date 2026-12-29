@@ -26,10 +26,10 @@ from sklearn.metrics import accuracy_score, brier_score_loss
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ml.evaluation.calibration import fit_calibrator  # noqa: E402
-from ml.evaluation.metrics import select_threshold_for_fpr  # noqa: E402
-from ml.fusion.engine_v2 import EvidenceFusionV2, LayerEvidenceInput  # noqa: E402
-from ml.supervised.champion import _build_candidates, compute_full_metrics  # noqa: E402
+from ml.evaluation import fit_calibrator  # noqa: E402
+from ml.evaluation import select_threshold_for_fpr  # noqa: E402
+from ml.fusion import EvidenceFusionV2, LayerEvidenceInput  # noqa: E402
+from ml.training import _build_candidates, compute_full_metrics  # noqa: E402
 
 
 def main() -> int:

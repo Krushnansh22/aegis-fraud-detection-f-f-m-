@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import * as d3 from "d3";
 import {
   ArrowRight,
+  Download,
   ExternalLink,
   Info,
   Maximize2,
@@ -33,8 +34,12 @@ import { useResolvedTheme, CHART_COLORS } from "@/hooks/useResolvedTheme";
 import { formatNumber, formatStatusLabel } from "@/lib/format";
 import { MuleClustersPanel } from "@/components/ml/MuleClustersPanel";
 
+type NodeKind = "account" | "device" | "beneficiary" | "ip";
+
 interface GraphNode extends d3.SimulationNodeDatum {
   id: string;
+  kind?: NodeKind;
+  label?: string;
   risk_level: string;
   risk_score: number;
 }
@@ -43,11 +48,150 @@ interface GraphLink extends d3.SimulationLinkDatum<GraphNode> {
   source: string | GraphNode;
   target: string | GraphNode;
   amount: number;
+  relation?: string;
+  timestamp?: string | null;
+  transaction_id?: string;
+  transaction_type?: string | null;
 }
+
+const NODE_KIND_LABEL: Record<NodeKind, string> = {
+  account: "Account",
+  device: "Device",
+  beneficiary: "Beneficiary",
+  ip: "IP address",
+};
+
+const EDGE_RELATION_COLOR: Record<string, string> = {
+  TRANSFERRED_TO: "#6366f1",
+  USES_DEVICE: "#f59e0b",
+  HAS_BENEFICIARY: "#10b981",
+  USES_IP: "#ec4899",
+};
 
 function riskKey(level: string): string {
   const tier = riskMeta(level).tier;
   return tier === "ABSTAIN_HUMAN_REVIEW" ? "ABSTAIN_HUMAN_REVIEW" : tier;
+}
+
+function escapeXml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function edgeEndpoint(endpoint: string | GraphNode): string {
+  return typeof endpoint === "string" ? endpoint : endpoint.id;
+}
+
+function serializeGraphExport(
+  payload: { nodes: GraphNode[]; edges: GraphLink[] },
+  format: "json" | "graphml" | "gexf"
+): string {
+  const nodes = payload.nodes ?? [];
+  const edges = payload.edges ?? [];
+  if (format === "json") {
+    return JSON.stringify(
+      {
+        nodes: nodes.map((node) => ({
+          id: node.id,
+          kind: node.kind ?? "account",
+          label: node.label ?? node.id,
+          risk_level: node.risk_level,
+          risk_score: node.risk_score,
+        })),
+        edges: edges.map((edge) => ({
+          source: edgeEndpoint(edge.source),
+          target: edgeEndpoint(edge.target),
+          amount: edge.amount ?? 0,
+          relation: edge.relation ?? "TRANSFERRED_TO",
+          timestamp: edge.timestamp ?? null,
+        })),
+      },
+      null,
+      2
+    );
+  }
+  if (format === "graphml") {
+    const nodeXml = nodes
+      .map(
+        (node) =>
+          `    <node id="${escapeXml(node.id)}">` +
+          `<data key="kind">${escapeXml(node.kind ?? "account")}</data>` +
+          `<data key="label">${escapeXml(node.label ?? node.id)}</data>` +
+          `<data key="risk_level">${escapeXml(node.risk_level)}</data>` +
+          `<data key="risk_score">${escapeXml(node.risk_score)}</data>` +
+          `</node>`
+      )
+      .join("\n");
+    const edgeXml = edges
+      .map(
+        (edge, index) =>
+          `    <edge id="e${index}" source="${escapeXml(edgeEndpoint(edge.source))}" target="${escapeXml(edgeEndpoint(edge.target))}">` +
+          `<data key="relation">${escapeXml(edge.relation ?? "TRANSFERRED_TO")}</data>` +
+          `<data key="amount">${escapeXml(edge.amount ?? 0)}</data>` +
+          `<data key="timestamp">${escapeXml(edge.timestamp ?? "")}</data>` +
+          `</edge>`
+      )
+      .join("\n");
+    return (
+      `<?xml version="1.0" encoding="UTF-8"?>\n` +
+      `<graphml xmlns="http://graphml.graphdrawing.org/xmlns">\n` +
+      `  <key id="kind" for="node" attr.name="kind" attr.type="string"/>\n` +
+      `  <key id="label" for="node" attr.name="label" attr.type="string"/>\n` +
+      `  <key id="risk_level" for="node" attr.name="risk_level" attr.type="string"/>\n` +
+      `  <key id="risk_score" for="node" attr.name="risk_score" attr.type="double"/>\n` +
+      `  <key id="relation" for="edge" attr.name="relation" attr.type="string"/>\n` +
+      `  <key id="amount" for="edge" attr.name="amount" attr.type="double"/>\n` +
+      `  <key id="timestamp" for="edge" attr.name="timestamp" attr.type="string"/>\n` +
+      `  <graph id="subgraph" edgedefault="directed">\n${nodeXml}\n${edgeXml}\n  </graph>\n</graphml>\n`
+    );
+  }
+  const nodeXml = nodes
+    .map(
+      (node) =>
+        `      <node id="${escapeXml(node.id)}" label="${escapeXml(node.label ?? node.id)}">` +
+        `<attvalues><attvalue for="kind" value="${escapeXml(node.kind ?? "account")}"/>` +
+        `<attvalue for="risk_level" value="${escapeXml(node.risk_level)}"/>` +
+        `<attvalue for="risk_score" value="${escapeXml(node.risk_score)}"/></attvalues></node>`
+    )
+    .join("\n");
+  const edgeXml = edges
+    .map(
+      (edge, index) =>
+        `      <edge id="e${index}" source="${escapeXml(edgeEndpoint(edge.source))}" target="${escapeXml(edgeEndpoint(edge.target))}">` +
+        `<attvalues><attvalue for="relation" value="${escapeXml(edge.relation ?? "TRANSFERRED_TO")}"/>` +
+        `<attvalue for="amount" value="${escapeXml(edge.amount ?? 0)}"/>` +
+        `<attvalue for="timestamp" value="${escapeXml(edge.timestamp ?? "")}"/></attvalues></edge>`
+    )
+    .join("\n");
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<gexf xmlns="http://www.gexf.net/1.2draft" version="1.2">\n` +
+    `  <graph mode="static" defaultedgetype="directed">\n` +
+    `    <attributes class="node"><attribute id="kind" title="kind" type="string"/>` +
+    `<attribute id="risk_level" title="risk_level" type="string"/>` +
+    `<attribute id="risk_score" title="risk_score" type="double"/></attributes>\n` +
+    `    <attributes class="edge"><attribute id="relation" title="relation" type="string"/>` +
+    `<attribute id="amount" title="amount" type="double"/>` +
+    `<attribute id="timestamp" title="timestamp" type="string"/></attributes>\n` +
+    `    <nodes>\n${nodeXml}\n    </nodes>\n` +
+    `    <edges>\n${edgeXml}\n    </edges>\n` +
+    `  </graph>\n</gexf>\n`
+  );
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
 
 function GraphContent() {
@@ -66,9 +210,96 @@ function GraphContent() {
     edges: GraphLink[];
     truncated?: boolean;
     warning?: string | null;
+    hops?: number;
+    source?: string;
   } | null>(null);
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [riskFilter, setRiskFilter] = useState("ALL");
+  const [replayPercent, setReplayPercent] = useState(100);
+  const [exporting, setExporting] = useState<string | null>(null);
+
+  // Events with timestamps sorted chronologically for the replay slider.
+  const replayTimeline = useMemo(() => {
+    const stamps = (graphData?.edges ?? [])
+      .map((edge) => edge.timestamp)
+      .filter((stamp): stamp is string => Boolean(stamp))
+      .map((stamp) => ({ stamp, ms: Date.parse(stamp) }))
+      .filter((entry) => Number.isFinite(entry.ms))
+      .sort((a, b) => a.ms - b.ms);
+    return stamps;
+  }, [graphData]);
+
+  const replayCutoffMs = useMemo(() => {
+    if (replayPercent >= 100 || replayTimeline.length === 0) return null;
+    const index = Math.min(
+      replayTimeline.length - 1,
+      Math.max(0, Math.round((replayPercent / 100) * (replayTimeline.length - 1)))
+    );
+    return replayTimeline[index]?.ms ?? null;
+  }, [replayPercent, replayTimeline]);
+
+  const visibleEdges = useMemo(() => {
+    const edges = graphData?.edges ?? [];
+    if (replayCutoffMs === null) return edges;
+    return edges.filter((edge) => {
+      if (!edge.timestamp) return true;
+      const ms = Date.parse(edge.timestamp);
+      return !Number.isFinite(ms) || ms <= replayCutoffMs;
+    });
+  }, [graphData, replayCutoffMs]);
+
+  const visibleNodeIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const edge of visibleEdges) {
+      ids.add(typeof edge.source === "string" ? edge.source : edge.source.id);
+      ids.add(typeof edge.target === "string" ? edge.target : edge.target.id);
+    }
+    if (graphData?.nodes) {
+      for (const node of graphData.nodes) {
+        if (node.id === currentCenter) ids.add(node.id);
+      }
+    }
+    return ids;
+  }, [visibleEdges, graphData, currentCenter]);
+
+  const visibleNodes = useMemo(
+    () => (graphData?.nodes ?? []).filter((node) => visibleNodeIds.has(node.id)),
+    [graphData, visibleNodeIds]
+  );
+
+  const visibleGraph = useMemo(
+    () => ({ nodes: visibleNodes, edges: visibleEdges }),
+    [visibleNodes, visibleEdges]
+  );
+
+  const handleExport = useCallback(
+    async (format: "json" | "graphml" | "gexf") => {
+      if (!currentCenter) return;
+      setExporting(format);
+      try {
+        if (demo) {
+          const payload = graphData ?? {
+            nodes: MOCK_GRAPH_SUBGRAPH.nodes as GraphNode[],
+            edges: MOCK_GRAPH_SUBGRAPH.edges as GraphLink[],
+          };
+          const mime = format === "json" ? "application/json" : "application/xml";
+          const blob = new Blob([serializeGraphExport(payload, format)], { type: mime });
+          downloadBlob(blob, `subgraph_${currentCenter}.${format}`);
+          return;
+        }
+        const res = await api.get(
+          `/graph/subgraph/${encodeURIComponent(currentCenter)}/export`,
+          { params: { format, limit: 200, hops: 2 }, responseType: "blob" }
+        );
+        downloadBlob(res.data as Blob, `subgraph_${currentCenter}.${format}`);
+      } catch (err) {
+        setError(getErrorMessage(err));
+      } finally {
+        setExporting(null);
+      }
+    },
+    [currentCenter, demo, graphData]
+  );
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -89,7 +320,7 @@ function GraphContent() {
     try {
       // 150 is a deliberate, conservative read; the endpoint caps at 500.
       const res = await api.get(`/graph/subgraph/${encodeURIComponent(target)}`, {
-        params: { limit: 150 },
+        params: { limit: 150, hops: 2 },
       });
       if (res.data?.nodes && res.data.nodes.length > 0) {
         setGraphData({
@@ -97,6 +328,8 @@ function GraphContent() {
           edges: res.data.edges || [],
           truncated: Boolean(res.data.truncated),
           warning: res.data.warning ?? null,
+          hops: res.data.hops ?? 2,
+          source: res.data.source,
         });
       } else if (demo) {
         setGraphData({
@@ -104,10 +337,12 @@ function GraphContent() {
           edges: MOCK_GRAPH_SUBGRAPH.edges as GraphLink[],
           truncated: false,
           warning: null,
+          hops: 2,
         });
       } else {
-        setGraphData({ nodes: [], edges: [], truncated: false, warning: null });
+        setGraphData({ nodes: [], edges: [], truncated: false, warning: null, hops: 2 });
       }
+      setReplayPercent(100);
       setCurrentCenter(target);
     } catch (err) {
       if (demo) {
@@ -116,11 +351,13 @@ function GraphContent() {
           edges: MOCK_GRAPH_SUBGRAPH.edges as GraphLink[],
           truncated: false,
           warning: null,
+          hops: 2,
         });
       } else {
         setGraphData(null);
         setError(getErrorMessage(err));
       }
+      setReplayPercent(100);
       setCurrentCenter(target);
     } finally {
       setLoading(false);
@@ -152,18 +389,20 @@ function GraphContent() {
     svg.selectAll("*").remove();
 
     const defs = svg.append("defs");
-    defs
-      .append("marker")
-      .attr("id", "arrow")
-      .attr("viewBox", "0 -5 10 10")
-      .attr("refX", 24)
-      .attr("refY", 0)
-      .attr("markerWidth", 5)
-      .attr("markerHeight", 5)
-      .attr("orient", "auto")
-      .append("path")
-      .attr("d", "M0,-5L10,0L0,5")
-      .style("fill", palette.axis);
+    for (const [relation, color] of Object.entries(EDGE_RELATION_COLOR)) {
+      defs
+        .append("marker")
+        .attr("id", `arrow-${relation}`)
+        .attr("viewBox", "0 -5 10 10")
+        .attr("refX", 24)
+        .attr("refY", 0)
+        .attr("markerWidth", 5)
+        .attr("markerHeight", 5)
+        .attr("orient", "auto")
+        .append("path")
+        .attr("d", "M0,-5L10,0L0,5")
+        .style("fill", color);
+    }
 
     const g = svg.append("g");
 
@@ -179,10 +418,10 @@ function GraphContent() {
     zoomBehaviorRef.current = zoom;
 
     const simulation = d3
-      .forceSimulation<GraphNode>(graphData.nodes)
+      .forceSimulation<GraphNode>(visibleGraph.nodes)
       .force(
         "link",
-        d3.forceLink<GraphNode, GraphLink>(graphData.edges).id((d) => d.id).distance(120)
+        d3.forceLink<GraphNode, GraphLink>(visibleGraph.edges).id((d) => d.id).distance(120)
       )
       .force("charge", d3.forceManyBody().strength(-360))
       .force("center", d3.forceCenter(width / 2, height / 2))
@@ -192,22 +431,40 @@ function GraphContent() {
       .append("g")
       .attr("aria-hidden", "true")
       .selectAll("line")
-      .data(graphData.edges)
+      .data(visibleGraph.edges)
       .join("line")
-      .style("stroke", palette.axis)
-      .attr("stroke-opacity", 0.4)
-      .attr("stroke-width", 1.4)
-      .attr("marker-end", "url(#arrow)");
+      .style("stroke", (d) => EDGE_RELATION_COLOR[d.relation || "TRANSFERRED_TO"] ?? palette.axis)
+      .attr("stroke-opacity", (d) => (d.relation && d.relation !== "TRANSFERRED_TO" ? 0.55 : 0.4))
+      .attr("stroke-dasharray", (d) =>
+        d.relation && d.relation !== "TRANSFERRED_TO" ? "4 3" : null
+      )
+      .attr("stroke-width", (d) =>
+        d.relation && d.relation !== "TRANSFERRED_TO" ? 1.1 : 1.4
+      )
+      .attr("marker-end", (d) => `url(#arrow-${d.relation || "TRANSFERRED_TO"})`);
+
+    link
+      .append("title")
+      .text(
+        (d) =>
+          `${d.relation || "TRANSFERRED_TO"}${d.amount ? ` · ${formatNumber(d.amount)}` : ""}${
+            d.timestamp ? ` · ${d.timestamp}` : ""
+          }`
+      );
 
     const node = g
       .append("g")
       .selectAll("g")
-      .data(graphData.nodes)
+      .data(visibleGraph.nodes)
       .join("g")
       .attr("cursor", "pointer")
       .attr("tabindex", 0)
       .attr("role", "button")
-      .attr("aria-label", (d) => `Account ${d.id}, ${riskMeta(d.risk_level).label} risk`)
+      .attr(
+        "aria-label",
+        (d) =>
+          `${NODE_KIND_LABEL[d.kind || "account"]} ${d.label || d.id}, ${riskMeta(d.risk_level).label} risk`
+      )
       .on("click", (event, d) => {
         event.stopPropagation();
         setSelectedNode(d);
@@ -247,20 +504,47 @@ function GraphContent() {
       .attr("stroke-dasharray", "4 3")
       .attr("opacity", 0.9);
 
-    node
-      .append("circle")
-      .attr("r", (d) => (d.id === currentCenter ? 18 : 13))
-      .style("fill", (d) => palette.risk[riskKey(d.risk_level)] ?? palette.risk.UNKNOWN)
-      .style("stroke", palette.tooltipBg)
-      .attr("stroke-width", 2.5)
-      .attr("opacity", (d) => {
+    const kindColor: Record<string, string> = {
+      device: EDGE_RELATION_COLOR.USES_DEVICE,
+      beneficiary: EDGE_RELATION_COLOR.HAS_BENEFICIARY,
+      ip: EDGE_RELATION_COLOR.USES_IP,
+    };
+
+    node.each(function (d) {
+      const el = d3.select(this);
+      const fill =
+        d.kind && d.kind !== "account"
+          ? kindColor[d.kind] ?? palette.axis
+          : palette.risk[riskKey(d.risk_level)] ?? palette.risk.UNKNOWN;
+      const opacity = () => {
         if (riskFilter === "ALL") return 1;
         return riskKey(d.risk_level) === riskFilter || d.id === currentCenter ? 1 : 0.25;
-      });
+      };
+      if (!d.kind || d.kind === "account") {
+        el.append("circle")
+          .attr("r", d.id === currentCenter ? 18 : 13)
+          .style("fill", fill)
+          .style("stroke", palette.tooltipBg)
+          .attr("stroke-width", 2.5)
+          .attr("opacity", opacity());
+      } else {
+        const size = d.id === currentCenter ? 30 : 22;
+        el.append("rect")
+          .attr("x", -size / 2)
+          .attr("y", -size / 2)
+          .attr("width", size)
+          .attr("height", size)
+          .attr("rx", d.kind === "device" ? 4 : 11)
+          .style("fill", fill)
+          .style("stroke", palette.tooltipBg)
+          .attr("stroke-width", 2)
+          .attr("opacity", opacity());
+      }
+    });
 
     node
       .append("text")
-      .text((d) => d.id)
+      .text((d) => d.label || d.id)
       .attr("x", 18)
       .attr("y", 4)
       .style("fill", palette.text)
@@ -310,7 +594,7 @@ function GraphContent() {
       simulationRef.current = null;
       svg.selectAll("*").remove();
     };
-  }, [graphData, currentCenter, canvasWidth, palette, riskFilter]);
+  }, [graphData, visibleGraph, currentCenter, canvasWidth, palette, riskFilter]);
 
   const handleZoom = (factor: number) => {
     if (!svgRef.current || !zoomBehaviorRef.current) return;
@@ -326,11 +610,11 @@ function GraphContent() {
   };
 
   const handleFitView = () => {
-    if (!svgRef.current || !zoomBehaviorRef.current || !graphData || graphData.nodes.length === 0) return;
+    if (!svgRef.current || !zoomBehaviorRef.current || visibleNodes.length === 0) return;
     const width = canvasWidth || 900;
     const height = 540;
-    const xs = graphData.nodes.map((node) => node.x ?? width / 2);
-    const ys = graphData.nodes.map((node) => node.y ?? height / 2);
+    const xs = visibleNodes.map((node) => node.x ?? width / 2);
+    const ys = visibleNodes.map((node) => node.y ?? height / 2);
     const minX = Math.min(...xs);
     const maxX = Math.max(...xs);
     const minY = Math.min(...ys);
@@ -361,7 +645,7 @@ function GraphContent() {
     <div className="space-y-6">
       <PageHeader
         title="Graph Network Correlation"
-        description="Explore fund flows and relationships around an account. This is a bounded one-hop view and does not represent the entire customer network."
+        description="Explore typed fund flows, devices, beneficiaries and IP relationships around an account. The view is bounded to two hops and does not represent the entire customer network."
       >
         <Button
           variant="outline"
@@ -439,13 +723,56 @@ function GraphContent() {
       <div className="flex items-start gap-2 rounded-xl border border-border bg-muted/30 px-4 py-3 text-xs leading-5 text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          Showing up to 150 related accounts for one hop from the focus account.
+          Showing up to 150 related transactions across {graphData?.hops ?? 2} hop(s) from the focus account,
+          including linked devices, beneficiaries and IP addresses.
           {graphData?.truncated
             ? " The server reported this view was truncated — missing edges do not mean an account is clean."
             : " Accounts outside this hop are not shown."}
           {graphData?.warning ? ` ${graphData.warning}` : ""}
         </p>
       </div>
+
+      {graphData && graphData.nodes.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-1 flex-col gap-2 sm:max-w-md">
+            <label htmlFor="replay-slider" className="text-xs font-medium text-foreground">
+              Chronological replay:{" "}
+              <span className="font-mono text-muted-foreground">
+                {replayPercent >= 100
+                  ? "all events"
+                  : replayCutoffMs !== null
+                    ? new Date(replayCutoffMs).toISOString().replace("T", " ").slice(0, 19)
+                    : "—"}
+              </span>
+            </label>
+            <input
+              id="replay-slider"
+              type="range"
+              min={0}
+              max={100}
+              value={replayPercent}
+              onChange={(event) => setReplayPercent(Number(event.target.value))}
+              className="w-full accent-primary"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs text-muted-foreground">Export:</span>
+            {(["json", "graphml", "gexf"] as const).map((format) => (
+              <Button
+                key={format}
+                variant="outline"
+                size="sm"
+                className="gap-1.5 uppercase"
+                disabled={!currentCenter || exporting !== null}
+                onClick={() => void handleExport(format)}
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                {exporting === format ? "…" : format}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <Card ref={containerRef} className="relative overflow-hidden">
         <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-11.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-card/95 px-2.5 py-1.5 text-xs shadow-xs sm:left-4 sm:top-4 sm:max-w-none sm:gap-2 sm:px-3 sm:py-2">
@@ -454,7 +781,7 @@ function GraphContent() {
             Focus: <span className="font-mono">{currentCenter || "none"}</span>
           </span>
           <span className="hidden text-muted-foreground sm:inline">
-            {formatNumber(graphData?.nodes.length ?? 0)} accounts · {formatNumber(graphData?.edges.length ?? 0)} links
+            {formatNumber(visibleNodes.length)} nodes · {formatNumber(visibleEdges.length)} links
           </span>
         </div>
 
@@ -506,6 +833,23 @@ function GraphContent() {
               {meta.label}
             </span>
           ))}
+          <span className="ml-2 font-medium text-foreground">Entity types</span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-500" aria-hidden="true" />
+            Account
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: EDGE_RELATION_COLOR.USES_DEVICE }} aria-hidden="true" />
+            Device
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: EDGE_RELATION_COLOR.HAS_BENEFICIARY }} aria-hidden="true" />
+            Beneficiary
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: EDGE_RELATION_COLOR.USES_IP }} aria-hidden="true" />
+            IP
+          </span>
         </div>
 
         {loading && (
@@ -516,14 +860,14 @@ function GraphContent() {
           </div>
         )}
 
-        {!loading && (!graphData || graphData.nodes.length === 0) ? (
+        {!loading && (!graphData || visibleNodes.length === 0) ? (
           <div className="flex h-[540px] items-center justify-center px-6">
             <EmptyState
               icon={Share2}
               title={currentCenter ? "No connected accounts found" : "Explore an account network"}
               description={
                 currentCenter
-                  ? `No transactions were found for ${currentCenter} in this one-hop window. Try another account ID.`
+                  ? `No transactions were found for ${currentCenter} in this window. Try another account ID or move the replay slider.`
                   : "Search for an account ID above to view its fund-flow relationships."
               }
               className="py-8"
@@ -534,7 +878,7 @@ function GraphContent() {
             ref={svgRef}
             className="h-[540px] w-full cursor-grab bg-card active:cursor-grabbing"
             role="img"
-            aria-label={`Network graph for ${currentCenter || "selected account"} with ${graphData?.nodes.length ?? 0} accounts and ${graphData?.edges.length ?? 0} links`}
+            aria-label={`Network graph for ${currentCenter || "selected account"} with ${visibleNodes.length} nodes and ${visibleEdges.length} links`}
           />
         )}
       </Card>
@@ -542,19 +886,27 @@ function GraphContent() {
       <Dialog
         open={Boolean(selectedNode)}
         onClose={() => setSelectedNode(null)}
-        title="Account details"
-        description={selectedNode?.id}
+        title={`${NODE_KIND_LABEL[selectedNode?.kind || "account"]} details`}
+        description={selectedNode?.label || selectedNode?.id}
       >
         {selectedNode && (
           <div className="space-y-5 text-sm">
             <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 p-4">
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">Account</p>
-                <p className="mt-1 break-all font-mono text-sm font-semibold text-foreground">{selectedNode.id}</p>
+                <p className="text-xs text-muted-foreground">
+                  {NODE_KIND_LABEL[selectedNode.kind || "account"]}
+                </p>
+                <p className="mt-1 break-all font-mono text-sm font-semibold text-foreground">
+                  {selectedNode.label || selectedNode.id}
+                </p>
               </div>
               <RiskBadge level={selectedNode.risk_level} qualifier="risk index" />
             </div>
             <dl className="divide-y divide-border rounded-xl border border-border">
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <dt className="text-xs text-muted-foreground">Node ID</dt>
+                <dd className="break-all font-mono text-[13px] text-foreground">{selectedNode.id}</dd>
+              </div>
               <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <dt className="text-xs text-muted-foreground">Risk level</dt>
                 <dd className="text-[13px] text-foreground">{formatStatusLabel(riskMeta(selectedNode.risk_level).label)}</dd>
@@ -569,23 +921,27 @@ function GraphContent() {
               </div>
             </dl>
             <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                onClick={() => {
-                  setAccountId(selectedNode.id);
-                  setSelectedNode(null);
-                  void fetchGraph(selectedNode.id);
-                }}
-              >
-                Center on Node
-              </Button>
-              <Link
-                href={`/accounts?search=${encodeURIComponent(selectedNode.id)}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-xs hover:bg-hover"
-              >
-                View account
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+              {(selectedNode.kind === undefined || selectedNode.kind === "account") && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setAccountId(selectedNode.label || selectedNode.id);
+                    setSelectedNode(null);
+                    void fetchGraph(selectedNode.label || selectedNode.id);
+                  }}
+                >
+                  Center on Node
+                </Button>
+              )}
+              {(selectedNode.kind === undefined || selectedNode.kind === "account") && (
+                <Link
+                  href={`/accounts?search=${encodeURIComponent(selectedNode.id)}`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-xs hover:bg-hover"
+                >
+                  View account
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
             </div>
             <p className="text-xs leading-5 text-muted-foreground">
               Node color reflects the evidence-weighted risk index, not a calibrated fraud probability.

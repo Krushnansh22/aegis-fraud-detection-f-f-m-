@@ -29,24 +29,24 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Any, Optional
 import pandas as pd
-from ml.preprocessing.pipeline import DataQualityPipeline, PreprocessingReport
-from ml.temporal.engine import TemporalAnalysisEngine
-from ml.behavioral.detector import BehavioralAnomalyDetector
-from ml.graph.engine import FinancialGraphEngine
-from ml.graph.engine_v2 import FinancialGraphEngineV2, configured_variant
-from ml.graph.gnn_service import GNNPredictionResult, LiveGNNService
-from ml.fusion.engine import EvidenceFusionEngine
-from ml.fusion.engine_v2 import EvidenceFusionV2, LayerEvidenceInput
-from ml.fusion.evidence import EvidenceItem
-from ml.explainability.engine import SHAPExplainabilityEngine
-from ml.features.p0_signals import P0Config
-from ml.graph.intelligence_v2 import GraphIntelligenceV2
-from ml.supervised.champion import ChampionDetector
-from ml.verification.engine import FormalVerificationEngine
-from ml.verification.gate import apply_verification_gate
-from ml.threat_memory.store import ThreatMemoryStore
-from ml.llm.client import OllamaIntelligenceClient
-from ml.pipeline_stages import validate_stage_order
+from ml.preprocessing import DataQualityPipeline, PreprocessingReport
+from ml.temporal import TemporalAnalysisEngine
+from ml.graph import BehavioralAnomalyDetector
+from ml.graph import FinancialGraphEngine
+from ml.graph import FinancialGraphEngineV2, configured_variant
+from ml.graph import GNNPredictionResult, LiveGNNService
+from ml.fusion import EvidenceFusionEngine
+from ml.fusion import EvidenceFusionV2, LayerEvidenceInput
+from ml.fusion import EvidenceItem
+from ml.graph import SHAPExplainabilityEngine
+from ml.signals import P0Config
+from ml.graph import GraphIntelligenceV2
+from ml.training import ChampionDetector
+from ml.fusion import FormalVerificationEngine
+from ml.fusion import apply_verification_gate
+from ml.fusion import ThreatMemoryStore
+from ml.fusion import OllamaIntelligenceClient
+from ml.training import validate_stage_order
 
 
 @dataclass
@@ -258,7 +258,7 @@ class AegisPipelineOrchestrator:
         feature_graph_stats = None
         feature_context_ms = 0.0
         if include_feature_context and not clean_df.empty:
-            from ml.features.extractor_v2 import (
+            from ml.signals import (
                 _build_causal_graph_stats,
                 _prepare_causal_frame,
             )
@@ -361,7 +361,7 @@ class AegisPipelineOrchestrator:
             shared_ja3_stats = context.graph_context.shared_ja3_accounts.get(account_id)
             batch_ctx = context.graph_context.p1_p2_context
         elif p0_cfg.enable_ja3_signal:
-            from ml.features.p0_signals import build_shared_ja3_context
+            from ml.signals import build_shared_ja3_context
 
             shared_ja3_stats = build_shared_ja3_context(clean_df, cfg=p0_cfg).get(account_id)
         rule_score, detected_patterns, evidence_list = self.temporal_engine.analyze_rules(
@@ -824,7 +824,7 @@ class AegisPipelineOrchestrator:
         # Whale OOD scale-invariant triage hint (parallel normalized context when OOD triggers)
         supporting_summary = f2_decision.supporting_summary
         if champ_pred.ood_detected:
-            from ml.features.extractor_v2 import FeatureExtractorV2
+            from ml.signals import FeatureExtractorV2
 
             v2_feats = FeatureExtractorV2.extract_account(
                 account_id,

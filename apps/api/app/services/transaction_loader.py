@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.transaction import Transaction
-from ml.features.p0_signals import OPTIONAL_TELEMETRY_COLUMNS
+from ml.signals import OPTIONAL_TELEMETRY_COLUMNS
 
 LOADER_OPTIONAL_COLUMNS: tuple[str, ...] = (
     *OPTIONAL_TELEMETRY_COLUMNS,

@@ -15,13 +15,16 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
-$Py = Join-Path $Root ".venv\Scripts\python.exe"
-if (-not (Test-Path $Py)) { $Py = "python" }
+$Py = Join-Path $Root "env\Scripts\python.exe"
+if (-not (Test-Path $Py)) {
+    $LegacyPy = Join-Path $Root ".venv\Scripts\python.exe"
+    if (Test-Path $LegacyPy) { $Py = $LegacyPy } else { $Py = "python" }
+}
 
 switch ($Task) {
     "setup" {
-        if (-not (Test-Path ".venv")) { uv venv .venv --python 3.12 }
-        uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+        if (-not (Test-Path "env")) { uv venv env --python 3.12 }
+        uv pip install --index-strategy unsafe-best-match --python env\Scripts\python.exe -r requirements.txt
     }
     "download-data" { & $Py scripts\download_data.py }
     "verify-data"   { & $Py scripts\verify_data.py }
@@ -30,6 +33,7 @@ switch ($Task) {
         & $Py -m src.train --dataset paysim --model all --config configs\paysim.yaml
         & $Py -m src.train --dataset ieee_cis --model all --config configs\ieee_cis.yaml
         & $Py -m src.train --dataset ibm_aml --model all --config configs\ibm_aml.yaml
+        & $Py -m src.train --dataset elliptic --model all --config configs\elliptic.yaml
     }
     "evaluate" {
         & $Py -c "from pathlib import Path; from src.evaluation.reporting import update_comparison_tables; print(update_comparison_tables(Path('reports')).to_string(index=False))"

@@ -16,7 +16,7 @@ writes to the ledger):
 6. Runs a real reconnect drill: a fail-once WebSocket wrapper around the real
    client forces one drop, the adapter reconnects with backoff and re-subscribes.
 
-Evidence JSON: docs/v3/evidence/2026-12-18-xrpl-live-testnet.json
+Evidence JSON: reports/2026-12-18-xrpl-live-testnet.json
 """
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ from app.models.user import Organization  # noqa: E402
 from app.models.xrpl import XrplAccountCursor  # noqa: E402
 from app.services.ingestion import persist_transactions  # noqa: E402
 from app.services.xrpl_ingestor import XrplIngestionService  # noqa: E402
-from ml.ingestion.xrpl_adapter import (  # noqa: E402
+from ml.preprocessing import (  # noqa: E402
     XrplAdapterConfig,
     XrplIngestionAdapter,
     XrplPollResult,
@@ -55,7 +55,7 @@ from ml.ingestion.xrpl_adapter import (  # noqa: E402
 
 RPC_URL = "https://s.altnet.rippletest.net:51234/"
 WS_URL = "wss://s.altnet.rippletest.net:51233"
-EVIDENCE = ROOT / "docs" / "v3" / "evidence" / "2026-12-18-xrpl-live-testnet.json"
+EVIDENCE = ROOT / "reports" / "2026-12-18-xrpl-live-testnet.json"
 
 
 def _rpc(method: str, params: list[dict[str, Any]] | None = None) -> dict[str, Any]:
@@ -265,7 +265,7 @@ async def main() -> int:
         "errors": [],
     }
     steps: dict[str, Any] = {}
-    tmp_db = ROOT / "docs" / "v3" / "evidence" / f".xrpl_live_{uuid.uuid4().hex[:8]}.db"
+    tmp_db = ROOT / "reports" / f".xrpl_live_{uuid.uuid4().hex[:8]}.db"
     engine = None
     try:
         # 1) RPC health

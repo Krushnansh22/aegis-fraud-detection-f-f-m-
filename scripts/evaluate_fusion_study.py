@@ -25,8 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "apps" / "api"))
 
-from ml.evaluation.scientific_validation import run_single_seed_experiment  # noqa: E402
-from ml.fusion.advanced import (  # noqa: E402
+from ml.evaluation import run_single_seed_experiment  # noqa: E402
+from ml.fusion import (  # noqa: E402
     SupervisedStackingFusion,
     cost_sensitive_threshold_optimization,
     disjunctive_max_signal_fusion,
@@ -45,9 +45,9 @@ def evaluate_advanced_fusion_on_seed(seed: int = 20260101) -> dict[str, Any]:
     unseen_archetype = exp["unseen_test_archetype"]
 
     # Re-run single experiment with score extraction
-    from ml.behavioral.detector import BehavioralAnomalyDetector
-    from ml.evaluation.generator_v3_1 import generate_v31_dataset
-    from ml.evaluation.scientific_validation import _extract_feature_matrix, _fit_in_memory_iforest, _score_aegis_layers
+    from ml.graph import BehavioralAnomalyDetector
+    from ml.evaluation import generate_v31_dataset
+    from ml.evaluation import _extract_feature_matrix, _fit_in_memory_iforest, _score_aegis_layers
     from datetime import datetime, timedelta, timezone
 
     base_end = datetime(2026, 9, 30, 0, 0, tzinfo=timezone.utc)
