@@ -26,7 +26,7 @@ def test_single_python_requirements_file_is_authoritative():
     for removed in (
         "requirements-ml.txt",
         "requirements-optional.txt",
-        "apps/api/requirements.txt",
+        "backend/requirements.txt",
     ):
         assert not (ROOT / removed).exists(), f"{removed} should not be recreated"
 
@@ -83,7 +83,7 @@ def test_dockerfiles_share_lockfile_and_run_unprivileged():
         assert "HEALTHCHECK" in text, f"{path} should define a health check"
         assert "requirements-ml.txt" not in text
         assert "requirements-optional.txt" not in text
-        assert "apps/api/requirements.txt" not in text
+        assert "backend/requirements.txt" not in text
 
     for path in dockerfiles[:3]:
         text = _read(path)
@@ -93,7 +93,7 @@ def test_dockerfiles_share_lockfile_and_run_unprivileged():
 
     web = _read("docker/web/Dockerfile")
     assert web.count("FROM node:22-alpine") == 3
-    assert "COPY apps/web" in web
+    assert "COPY frontend" in web
     assert "npm ci --ignore-scripts" in web
 
 
@@ -101,8 +101,11 @@ def test_compose_profiles_and_loopback_ports_are_safe():
     compose = _yaml("docker-compose.yml")
     services = compose["services"]
 
-    for name in ("postgres", "redis", "ml-service", "migrate", "api", "worker", "beat", "web"):
+    for name in ("redis", "ml-service", "migrate", "api", "worker", "beat", "web"):
         assert name in services, f"missing core service: {name}"
+    assert "postgres" in services, "optional local PostgreSQL service should remain available"
+    assert services["postgres"].get("profiles"), "postgres must be profile-gated"
+    assert "local-db" in services["postgres"]["profiles"]
 
     web_build = services["web"]["build"]
     assert web_build["context"] == "."
@@ -118,13 +121,30 @@ def test_compose_profiles_and_loopback_ports_are_safe():
     for name in ("neo4j", "clickhouse", "redpanda", "prometheus", "ollama"):
         assert services[name].get("profiles"), f"{name} must be profile-gated"
 
-    # Production secrets must be required, not defaulted to known values.
-    for name in ("migrate", "api", "worker", "beat"):
-        env = services[name]["environment"]
-        assert ":?" in str(env["DATABASE_URL"])
-        assert "DB_PASSWORD:?" in str(env["DATABASE_URL"])
-        assert ":?" in str(env["SECRET_KEY"])
-        assert ":?" in str(env["AEGIS_PII_MASK_SALT"])
+    # Backend services load their own env file; Compose never interpolates
+    # backend secrets from a shared root .env.
+    for name in ("migrate", "api", "worker", "beat", "kafka-consumer"):
+        assert services[name].get("env_file") == ["backend/.env"], name
+        env = services[name].get("environment") or {}
+        for key in ("DATABASE_URL", "SECRET_KEY", "AEGIS_PII_MASK_SALT", "ENVIRONMENT", "DEBUG"):
+            assert key not in env, f"{name} must read {key} from backend/.env"
+        assert "postgres:5432" not in str(env), name
+        depends_on = services[name].get("depends_on") or {}
+        assert "postgres" not in depends_on, f"{name} must not depend on optional postgres"
+
+    compose_text = _read("docker-compose.yml")
+    assert "DATABASE_URL:?" not in compose_text
+    assert "SECRET_KEY:?" not in compose_text
+    assert "AEGIS_PII_MASK_SALT:?" not in compose_text
+
+    # Runtime model artifacts are mounted read-only where the gateway, worker
+    # and inference service consume them.
+    for name in ("api", "worker", "ml-service"):
+        volumes = services[name].get("volumes", [])
+        assert any("ml/models:/app/ml/models:ro" in str(v) for v in volumes), name
+    for name in ("api", "worker", "ml-service"):
+        volumes = services[name].get("volumes", [])
+        assert any("models:/app/models:ro" in str(v) for v in volumes), name
 
     assert not (ROOT / "docker-compose.timescale.yml").exists()
     assert "timescale" not in _read("docker-compose.yml").lower()
@@ -147,6 +167,7 @@ def test_ci_and_release_workflows_cover_required_checks():
     for suite in (
         "test_deployment_artifacts.py",
         "test_ml_consolidation.py",
+        "test_routes.py",
         "test_security_docs_and_env_audit.py",
     ):
         assert (ROOT / "tests" / suite).is_file()
@@ -161,7 +182,15 @@ def test_ci_and_release_workflows_cover_required_checks():
 
 def test_ignore_files_protect_secrets_data_and_build_artifacts():
     dockerignore = _read(".dockerignore")
-    for entry in (".env", "**/*.db", "*.py[cod]", "apps/web/node_modules/", "apps/web/.next/"):
+    for entry in (
+        ".env",
+        "**/.env",
+        "**/.env.local",
+        "**/*.db",
+        "*.py[cod]",
+        "frontend/node_modules/",
+        "frontend/.next/",
+    ):
         assert entry in dockerignore
     assert "ml/models/**/*.pt" in dockerignore
     assert "ml/models/**/*.joblib" in dockerignore

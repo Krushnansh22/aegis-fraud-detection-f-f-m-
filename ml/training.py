@@ -925,14 +925,12 @@ if str(ROOT) not in sys.path:
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
-from evaluate_public import DATA_DIR, load_ibm_aml, truth_ibm_aml  # noqa: E402
 from ml.evaluation import expected_calibration_error, fit_calibrator  # noqa: E402
 from ml.evaluation import generate_v4_dataset  # noqa: E402
 from ml.evaluation import precision_at_k, select_threshold_for_fpr  # noqa: E402
 from ml.evaluation import compute_file_sha256, verify_temporal_entity_split  # noqa: E402
 from ml.signals import FEATURE_NAMES_V2, FeatureExtractorV2  # noqa: E402
 from ml.registry import MODEL_DIR, atomic_write_json  # noqa: E402
-from ml.training import ChampionDetector, train_and_select_champion  # noqa: E402
 from ml.temporal import TemporalAnalysisEngine  # noqa: E402
 
 DEFAULT_SEEDS: tuple[int, ...] = (42, 123, 999)
@@ -971,6 +969,8 @@ def load_ibm_aml_for_training(
     seed: int = 42,
 ) -> pd.DataFrame:
     """Reuse canonical IBM AML loader and enrich currency/channel columns cleanly for serving parity."""
+    from evaluate_public import load_ibm_aml
+
     path = Path(csv_path)
     df = load_ibm_aml(path, max_rows=max_rows, seed=seed).copy()
     if "currency" not in df.columns:
@@ -982,6 +982,8 @@ def load_ibm_aml_for_training(
 
 def discover_ibm_aml_dataset(data_dir: Path | None = None) -> Path | None:
     """Locate a local IBM AML CSV placed in data/ (HI-Small preferred over HI-Medium for laptop speed)."""
+    from evaluate_public import DATA_DIR
+
     base = Path(data_dir or DATA_DIR)
     for name in ("HI-Small_Trans.csv", "LI-Small_Trans.csv", "HI-Medium_Trans.csv", "LI-Medium_Trans.csv"):
         cand = base / name
@@ -1258,6 +1260,8 @@ def run_ibm_aml_benchmark(
     persist_candidate: bool = True,
 ) -> dict[str, Any]:
     """Run multi-seed chronological + entity-disjoint IBM AML training & baseline benchmark."""
+    from evaluate_public import truth_ibm_aml
+
     path = Path(csv_path)
     dataset_sha = compute_file_sha256(path)
     df = load_ibm_aml_for_training(path, max_rows=max_rows, seed=int(seeds[0]))

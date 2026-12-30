@@ -28,7 +28,7 @@ import psutil
 from sqlalchemy import func, select
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "apps" / "api"
+API_DIR = ROOT / "backend"
 for path in (str(ROOT), str(API_DIR)):
     if path not in sys.path:
         sys.path.insert(0, path)

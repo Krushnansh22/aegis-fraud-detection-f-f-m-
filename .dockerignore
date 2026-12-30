@@ -10,6 +10,8 @@ venv/
 .git/
 .gitignore
 .env
+**/.env
+**/.env.local
 *.md
 docs/
 
@@ -17,17 +19,17 @@ docs/
 **/*.db
 **/*.db-shm
 **/*.db-wal
-apps/api/audit_anchors/
-apps/api/uploads/
+backend/audit_anchors/
+backend/uploads/
 uploads/
 backups/
 logs/
 celerybeat-schedule*
 
 # Node build artifacts
-apps/web/node_modules/
-apps/web/.next/
-apps/web/out/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
 
 # Raw external datasets (mounted or evaluated outside container image)
 data/*.csv

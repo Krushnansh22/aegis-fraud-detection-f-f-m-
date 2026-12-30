@@ -12,7 +12,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "apps" / "api"))
+sys.path.insert(0, str(ROOT / "backend"))
 
 from ml.evaluation import generate_v31_dataset  # noqa: E402
 from ml.registry import verify_artifact  # noqa: E402

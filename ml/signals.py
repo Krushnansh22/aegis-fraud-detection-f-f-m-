@@ -222,8 +222,6 @@ from typing import Any, Collection
 import numpy as np
 import pandas as pd
 
-from ml.signals import load_detection_thresholds
-from ml.signals import mask_ja3_for_log
 
 OPTIONAL_TELEMETRY_COLUMNS: tuple[str, ...] = (
     "device_id",
@@ -980,8 +978,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ml.signals import load_detection_thresholds
-from ml.signals import _clean_nonempty, _series_to_epoch_sec
 
 FEATURE_NAMES_P1_P2: tuple[str, ...] = (
     # F4 SIM-Swap Night Cashout (2)
@@ -1531,18 +1527,6 @@ import networkx as nx
 import numpy as np
 import pandas as pd
 
-from ml.signals import (
-    FEATURE_NAMES_V2_1_EXTRA,
-    OPTIONAL_TELEMETRY_COLUMNS,
-    P0Config,
-    build_shared_ip_context,
-    compute_account_p0_signals,
-)
-from ml.signals import (
-    FEATURE_NAMES_P1_P2,
-    build_p1_p2_batch_context,
-    compute_account_p1_p2_signals,
-)
 
 FEATURE_SCHEMA_VERSION = "2.0.0"
 FEATURE_SCHEMA_VERSION_V2_1 = "2.1.0"

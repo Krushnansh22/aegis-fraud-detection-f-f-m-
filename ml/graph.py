@@ -345,7 +345,6 @@ import numpy as np
 import pandas as pd
 import shap
 
-from ml.graph import BEHAVIORAL_FEATURES, BehavioralAnomalyDetector
 
 
 TREE_EXPLAINER = "IsolationForest_TreeExplainer"
@@ -654,8 +653,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ml.graph import BEHAVIORAL_FEATURES, BehavioralAnomalyDetector
-from ml.graph import ExplanationResult
 
 
 def _background_median(background_df: pd.DataFrame | None) -> dict[str, float]:
@@ -1285,7 +1282,6 @@ from typing import Any
 import pandas as pd
 
 from ml.fusion import EvidenceItem, EvidenceSeverity, EvidenceSourceType
-from ml.graph import FinancialGraphEngine, GraphContext, GraphEvidence
 
 
 VARIANTS: tuple[str, ...] = ("v1", "c1", "c2", "c3", "v2")
@@ -2390,7 +2386,6 @@ from sklearn.preprocessing import RobustScaler
 import torch
 
 from ml.signals import FEATURE_NAMES_V2, FEATURE_SCHEMA_VERSION, FeatureExtractorV2
-from ml.graph import HybridGraphSAGEGATNet, build_causal_graph_tensors
 from ml.registry import MODEL_DIR, artifact_paths, verify_artifact
 
 
@@ -2859,7 +2854,6 @@ import pandas as pd
 from ml.signals import load_detection_thresholds
 from ml.signals import P0Config
 from ml.fusion import EvidenceItem, EvidenceSeverity, EvidenceSourceType
-from ml.graph import FinancialGraphEngine, GraphContext
 
 
 @dataclass

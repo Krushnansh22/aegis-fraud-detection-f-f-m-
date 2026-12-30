@@ -2,12 +2,13 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: aegis_postgres
+    profiles: ["local-db"]
     restart: unless-stopped
     mem_limit: 1g
     stop_grace_period: 30s
     environment:
       POSTGRES_USER: ${DB_USER:-aegis}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD before starting AEGIS}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-aegis_local_dev}
       POSTGRES_DB: ${DB_NAME:-aegis}
     ports:
       - "127.0.0.1:5432:5432"
@@ -57,6 +58,7 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
+      - ./ml/models:/app/ml/models:ro
       - ./models:/app/models:ro
       - ./cache:/app/cache:ro
     networks:
@@ -68,16 +70,8 @@ services:
       dockerfile: docker/api/Dockerfile
     container_name: aegis_migrate
     command: ["python", "scripts/migrate_database.py", "--target", "head"]
-    environment:
-      ENVIRONMENT: ${ENVIRONMENT:-production}
-      DEBUG: ${DEBUG:-false}
-      DATABASE_URL: postgresql+asyncpg://${DB_USER:-aegis}:${DB_PASSWORD:?Set DB_PASSWORD before starting AEGIS}@postgres:5432/${DB_NAME:-aegis}
-      SECRET_KEY: ${SECRET_KEY:?Set a unique SECRET_KEY (32+ chars) before starting AEGIS}
-      AEGIS_PII_MASK_SALT: ${AEGIS_PII_MASK_SALT:?Set an environment-managed AEGIS_PII_MASK_SALT before starting AEGIS}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
-    depends_on:
-      postgres:
-        condition: service_healthy
+    env_file:
+      - backend/.env
     restart: "no"
     healthcheck:
       disable: true
@@ -94,21 +88,17 @@ services:
     stop_grace_period: 30s
     ports:
       - "127.0.0.1:8000:8000"
+    env_file:
+      - backend/.env
     environment:
-      ENVIRONMENT: ${ENVIRONMENT:-production}
-      DEBUG: ${DEBUG:-false}
-      DATABASE_URL: postgresql+asyncpg://${DB_USER:-aegis}:${DB_PASSWORD:?Set DB_PASSWORD before starting AEGIS}@postgres:5432/${DB_NAME:-aegis}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       EXECUTION_BACKEND: ${EXECUTION_BACKEND:-celery}
-      SECRET_KEY: ${SECRET_KEY:?Set a unique SECRET_KEY (32+ chars) before starting AEGIS}
-      AEGIS_PII_MASK_SALT: ${AEGIS_PII_MASK_SALT:?Set an environment-managed AEGIS_PII_MASK_SALT before starting AEGIS}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
       ALLOWED_ORIGIN_REGEX: ${ALLOWED_ORIGIN_REGEX:-}
       AUDIT_ANCHOR_PATH: /app/audit_anchors
       UPLOAD_DIR: /app/uploads
       ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:8080}
-      # Optional v3 phases (all off by default; see .env.example)
+      # Optional features (all off by default; see docs/operations.md)
       UNIFIED_INGESTION_ENABLED: ${UNIFIED_INGESTION_ENABLED:-false}
       EVENT_OUTBOX_ENABLED: ${EVENT_OUTBOX_ENABLED:-false}
       EVENT_OUTBOX_CONSUMER_ENABLED: ${EVENT_OUTBOX_CONSUMER_ENABLED:-false}
@@ -143,9 +133,9 @@ services:
     volumes:
       - audit_anchors:/app/audit_anchors
       - uploads_data:/app/uploads
+      - ./ml/models:/app/ml/models:ro
+      - ./models:/app/models:ro
     depends_on:
-      postgres:
-        condition: service_healthy
       redis:
         condition: service_healthy
       migrate:
@@ -170,19 +160,16 @@ services:
     mem_limit: 1g
     stop_grace_period: 60s
     command: ["celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    env_file:
+      - backend/.env
     environment:
-      ENVIRONMENT: ${ENVIRONMENT:-production}
-      DEBUG: ${DEBUG:-false}
-      DATABASE_URL: postgresql+asyncpg://${DB_USER:-aegis}:${DB_PASSWORD:?Set DB_PASSWORD before starting AEGIS}@postgres:5432/${DB_NAME:-aegis}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       EXECUTION_BACKEND: celery
-      SECRET_KEY: ${SECRET_KEY:?Set a unique SECRET_KEY (32+ chars) before starting AEGIS}
-      AEGIS_PII_MASK_SALT: ${AEGIS_PII_MASK_SALT:?Set an environment-managed AEGIS_PII_MASK_SALT before starting AEGIS}
       AUDIT_ANCHOR_PATH: /app/audit_anchors
       UPLOAD_DIR: /app/uploads
       ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:8080}
-      # Optional v3 phases consumed by the worker/outbox consumer/simulator.
+      # Optional feature flags consumed by the worker/outbox consumer/simulator.
       UNIFIED_INGESTION_ENABLED: ${UNIFIED_INGESTION_ENABLED:-false}
       EVENT_OUTBOX_ENABLED: ${EVENT_OUTBOX_ENABLED:-false}
       EVENT_OUTBOX_CONSUMER_ENABLED: ${EVENT_OUTBOX_CONSUMER_ENABLED:-false}
@@ -214,9 +201,9 @@ services:
     volumes:
       - audit_anchors:/app/audit_anchors
       - uploads_data:/app/uploads
+      - ./ml/models:/app/ml/models:ro
+      - ./models:/app/models:ro
     depends_on:
-      postgres:
-        condition: service_healthy
       redis:
         condition: service_healthy
       migrate:
@@ -239,15 +226,12 @@ services:
     mem_limit: 256m
     stop_grace_period: 20s
     command: ["celery", "-A", "app.worker.celery_app", "beat", "--loglevel=info"]
+    env_file:
+      - backend/.env
     environment:
-      ENVIRONMENT: ${ENVIRONMENT:-production}
-      DEBUG: ${DEBUG:-false}
-      DATABASE_URL: postgresql+asyncpg://${DB_USER:-aegis}:${DB_PASSWORD:?Set DB_PASSWORD before starting AEGIS}@postgres:5432/${DB_NAME:-aegis}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       EXECUTION_BACKEND: celery
-      SECRET_KEY: ${SECRET_KEY:?Set a unique SECRET_KEY (32+ chars) before starting AEGIS}
-      AEGIS_PII_MASK_SALT: ${AEGIS_PII_MASK_SALT:?Set an environment-managed AEGIS_PII_MASK_SALT before starting AEGIS}
       UNIFIED_INGESTION_ENABLED: ${UNIFIED_INGESTION_ENABLED:-false}
       EVENT_OUTBOX_ENABLED: ${EVENT_OUTBOX_ENABLED:-false}
       EVENT_OUTBOX_CONSUMER_ENABLED: ${EVENT_OUTBOX_CONSUMER_ENABLED:-false}
@@ -283,15 +267,12 @@ services:
     mem_limit: 512m
     stop_grace_period: 30s
     command: ["python", "scripts/kafka_consumer.py"]
+    env_file:
+      - backend/.env
     environment:
-      ENVIRONMENT: ${ENVIRONMENT:-production}
-      DEBUG: ${DEBUG:-false}
-      DATABASE_URL: postgresql+asyncpg://${DB_USER:-aegis}:${DB_PASSWORD:?Set DB_PASSWORD before starting AEGIS}@postgres:5432/${DB_NAME:-aegis}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       EXECUTION_BACKEND: celery
-      SECRET_KEY: ${SECRET_KEY:?Set a unique SECRET_KEY (32+ chars) before starting AEGIS}
-      AEGIS_PII_MASK_SALT: ${AEGIS_PII_MASK_SALT:?Set an environment-managed AEGIS_PII_MASK_SALT before starting AEGIS}
       AUDIT_ANCHOR_PATH: /app/audit_anchors
       UPLOAD_DIR: /app/uploads
       ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:8080}
@@ -321,9 +302,9 @@ services:
     volumes:
       - audit_anchors:/app/audit_anchors
       - uploads_data:/app/uploads
+      - ./ml/models:/app/ml/models:ro
+      - ./models:/app/models:ro
     depends_on:
-      postgres:
-        condition: service_healthy
       redis:
         condition: service_healthy
       migrate:

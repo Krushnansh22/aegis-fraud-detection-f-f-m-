@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from ml.training import PIPELINE_STAGES  # noqa: E402
 
-OUTPUT = ROOT / "apps" / "web" / "src" / "lib" / "pipelineStages.ts"
+OUTPUT = ROOT / "frontend" / "src" / "lib" / "pipelineStages.ts"
 
 
 def render_ts() -> str:

@@ -39,7 +39,7 @@ import pandas as pd
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
-for path in (str(ROOT), str(ROOT / "apps" / "api"), str(ROOT / "scripts")):
+for path in (str(ROOT), str(ROOT / "backend"), str(ROOT / "scripts")):
     if path not in sys.path:
         sys.path.insert(0, path)
 

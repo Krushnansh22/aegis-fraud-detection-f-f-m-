@@ -2,6 +2,45 @@
 
 All notable build changes are recorded here. The format follows a simple approach of Added, Updated and Removed which are sorted Date-wise.
 
+## 30-12-26
+
+### Added
+
+- `scripts/run.ps1` Windows launcher that runs migrations and starts the ML inference service, API gateway and web console.
+- Elliptic dataset entry in `configs/datasets.yaml` for uniform download and verification.
+- Account onboarding metadata (`account_age_days`, `kyc_status`, `is_new_account`) with migration `0015_account_onboarding_metadata`.
+- Onboarding-risk service exposing KYC, new-account and scam-signal drivers on account list, detail, risk-history and analytics overview routes.
+- Deterministic `scripts/seed_sample_graph.py` bundle with cleared legitimate accounts, mule rings and newly onboarded risky accounts.
+- **New-Account Fraud & Onboarding Risk** panel and filter on `/dashboard` and `/accounts`, with links to the two-hop graph, case workbench and import comparison.
+- Precision and recall benchmark columns sourced from `reports/*_metrics.json`.
+- `context.md` project-state reference.
+- Separate application folders: `backend/` for the FastAPI gateway and `frontend/` for the Next.js console.
+- Application-owned env examples: `backend/.env.example` (six server-side values) and `frontend/.env.example` (two browser-safe values).
+- Route contract suite (`tests/test_routes.py`) verifying every mounted gateway and inference route, unique method/path pairs, documentation parity and onboarding-risk route wiring.
+- `command.md` with all UV-oriented dataset download, model training, artifact rebuild and evaluation commands.
+
+### Updated
+
+- Ingestion, graph import, unified ingestion and event producers persist and emit telemetry and onboarding metadata consistently.
+- Run commands in `README.md`, `docs/operations.md` and `context.md` now show independent backend and frontend startup, `--reload` local gateway development, production console build, and Compose invocation with both app env files.
+- Setup, migration, training and test instructions are UV-oriented (`uv venv`, `uv pip install`, `uv run --no-project --python ...`) across `README.md`, `docs/operations.md`, `context.md` and `command.md`.
+- `requirements.txt` replaces the duplicate unpinned `sqlalchemy[asyncio]` entry with pinned `greenlet==3.5.6` for async SQLAlchemy support and documents the UV install command.
+- `docs/api.md` lists the complete gateway route surface, service endpoints and inference routes.
+- Graph import evaluation includes new-account and KYC-review reason codes.
+- `/data-import` comparison cards expose onboarding fields and anchor links from account views.
+- `docker-compose.yml` backend services load `backend/.env` via `env_file`, remove mandatory `postgres` dependencies, gate local `postgres` behind the `local-db` profile and mount `ml/models`/`models` read-only.
+- Backend settings load `backend/.env` directly, including migrations and scripts run from the repository root; frontend uses Next.js `frontend/.env.local`.
+- Bundle local PostgreSQL profile defaults to `aegis` credentials when `DB_USER`/`DB_PASSWORD`/`DB_NAME` are unset.
+- Dockerfiles, CI, scripts, tests, path references and documentation updated for the `backend/` and `frontend/` layout, separate env files, onboarding risk, benchmark comparisons and Supabase deployment.
+- Documentation contract test permits the root `context.md` reference file.
+
+### Removed
+
+- Legacy launcher scripts `scripts/dev.ps1`, `scripts/run_local.ps1`, `scripts/run_desktop.ps1` and `scripts/run_all.ps1`, replaced by `scripts/run.ps1`.
+- Shared root `.env.example` and root `.env` fallback loading; Compose no longer interpolates backend secrets from the repository root.
+- Hardcoded `postgres:5432` database URLs and unconditional `depends_on: postgres` links in Compose services.
+- `DB_PASSWORD`-based `DATABASE_URL` construction from the Compose database wiring.
+
 ## 29-12-26
 
 ### Added

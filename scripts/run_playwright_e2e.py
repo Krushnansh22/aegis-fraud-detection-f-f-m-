@@ -22,8 +22,8 @@ from typing import Any
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "apps" / "api"
-WEB_DIR = ROOT / "apps" / "web"
+API_DIR = ROOT / "backend"
+WEB_DIR = ROOT / "frontend"
 SHOT_DIR = ROOT / "docs" / "evaluation" / "e2e_screenshots"
 REPORT_PATH = ROOT / "docs" / "evaluation" / "playwright_e2e_report.json"
 

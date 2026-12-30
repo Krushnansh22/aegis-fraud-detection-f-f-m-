@@ -224,7 +224,7 @@ def test_docs_configs_and_code_have_no_stale_ml_paths():
         r"\bml\.(evaluation\.(generator_v5|metrics)|graph\.(engine|engine_v2)|preprocessing\.(xrpl_adapter|schema_adapter)|signals\.config_loader)\b",
         r"ml/(features|behavioral|explainability|verification|llm|threat_memory|ingestion|supervised|evaluation|graph|fusion|temporal|preprocessing|training)/",
         r"requirements-(ml|optional)\.txt",
-        r"apps/api/requirements\.txt",
+        r"backend/requirements\.txt",
     ]
     skip = {".git", "node_modules", ".next", "__pycache__", ".pytest_cache", "env", ".venv", "venv", "reports", "data", "ml", "tests"}
     offenders: list[str] = []

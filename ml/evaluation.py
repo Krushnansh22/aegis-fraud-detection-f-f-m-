@@ -696,7 +696,6 @@ from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import KFold
 
-from ml.evaluation import prevalence_adjusted_precision, wilson_interval
 
 
 def _as_arrays(
@@ -1864,20 +1863,6 @@ from typing import Any, Sequence
 import numpy as np
 import pandas as pd
 
-from ml.evaluation import (
-    ALL_ARCHETYPES,
-    CYCLE_RING,
-    FANIN_SWEEP,
-    FANOUT_DISPERSAL,
-    GeneratedCohort,
-    RAPID_PASSTHROUGH,
-    SEEN_ARCHETYPES,
-    STRUCTURING_LIMIT,
-    STRUCTURING_NO_TOPOLOGY,
-    UNSEEN_ARCHETYPE,
-    VELOCITY_NO_TOPOLOGY,
-    _validate,
-)
 
 __all__ = [
     "ALL_ARCHETYPES",
@@ -2589,21 +2574,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ml.evaluation import (
-    ALL_ARCHETYPES,
-    CYCLE_RING,
-    FANIN_SWEEP,
-    FANOUT_DISPERSAL,
-    RAPID_PASSTHROUGH,
-    STRUCTURING_NO_TOPOLOGY,
-    VELOCITY_NO_TOPOLOGY,
-    _choose_count,
-    _legit_device_plan,
-    _limit,
-    _lognormal,
-    _OpaqueBuilder,
-)
-
 SLEEPER_SMURFING = "sleeper_smurfing"
 V4_MULE_ARCHETYPES: tuple[str, ...] = ALL_ARCHETYPES + (SLEEPER_SMURFING,)
 V4_SEEN_ARCHETYPES: tuple[str, ...] = tuple(
@@ -2907,8 +2877,6 @@ from typing import Any
 
 import pandas as pd
 
-from ml.evaluation import _choose_count, _lognormal, _OpaqueBuilder
-from ml.evaluation import V4_MULE_ARCHETYPES, generate_v4_dataset
 
 LAYERING_CHAIN = "layering_chain"
 SCATTER_GATHER = "scatter_gather"
@@ -3768,11 +3736,6 @@ from sklearn.preprocessing import StandardScaler
 import xgboost as xgb
 
 from ml.graph import BEHAVIORAL_FEATURES, BehavioralAnomalyDetector
-from ml.evaluation import expected_calibration_error, fit_calibrator
-from ml.evaluation import STRUCTURING_NO_TOPOLOGY
-from ml.evaluation import generate_v31_dataset
-from ml.evaluation import precision_at_k, recall_at_k, select_threshold_for_fpr
-from ml.evaluation import verify_temporal_entity_split
 from ml.graph import SHAPExplainabilityEngine
 from ml.graph import evaluate_xai_fidelity
 from ml.fusion import EvidenceFusionEngine

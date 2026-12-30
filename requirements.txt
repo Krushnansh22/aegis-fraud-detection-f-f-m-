@@ -1,5 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
-# pip install -r requirements.txt (uv: add --index-strategy unsafe-best-match)
+# Python 3.12 runtime dependencies for the gateway, workers, inference service, ML scripts and tests.
+# pip install -r requirements.txt
+# uv: uv pip install --python <venv-python> --index-strategy unsafe-best-match -r requirements.txt
 aiokafka==0.15.0
 aiosqlite==0.22.1
 alembic==1.20.1
@@ -8,6 +10,7 @@ bcrypt==5.0.0
 celery[redis]==5.6.3
 cryptography==50.0.2
 fastapi==0.166.0
+greenlet==3.5.6
 httpx==0.28.1
 neo4j==6.4.1
 prometheus-client==0.26.0

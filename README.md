@@ -1,51 +1,55 @@
 # AEGIS
 
-A local-first fraud and mule-account investigation platform built with Next.js, FastAPI and a standalone ML inference service.
+A local-first fraud and mule-account investigation platform built with Next.js, FastAPI, and a standalone ML inference service.
 
-> AEGIS is a research prototype. It is not connected to a bank, payment rail or real customer data, and it is not a production or banking-grade system.
+> **Research Prototype:** AEGIS is not connected to a bank, payment rail, or real customer data, and it is not a production or banking-grade system.
 
 ## Overview
 
-AEGIS brings ingestion, scoring, graph exploration, case investigation and audit into one analyst workspace. It runs locally with SQLite by default and can optionally use PostgreSQL, Redis, Neo4j, ClickHouse and streaming components through Docker Compose.
+AEGIS brings ingestion, scoring, graph exploration, case investigation, and audit into a single analyst workspace. It runs locally with SQLite by default and optionally supports PostgreSQL, Redis, Neo4j, ClickHouse, and streaming components via Docker Compose.
 
-- **Web console** (`apps/web`) — analyst UI for ingestion, alerts, graph, cases, model scoring and audit.
-- **API gateway** (`apps/api`) — authentication, tenant scoping, persistence, graph queries, investigation pipeline and ML proxy.
-- **ML inference** (`src/api`) — model loading, single-record and batch scoring, replay samples, schema metadata and clusters.
-- **ML package** (`ml`) — consolidated feature signals, graph, fusion, temporal, evaluation, preprocessing, training and registry modules.
+- **Web console** (`frontend`) — Analyst UI for ingestion, alerts, graph exploration, cases, model scoring, and audit.
+- **API gateway** (`backend`) — Authentication, tenant scoping, persistence, graph queries, investigation pipeline, and ML proxy.
+- **ML inference** (`src/api`) — Model loading, single-record and batch scoring, replay samples, schema metadata, and clusters.
+- **ML package** (`ml`) — Consolidated feature signals, graph, fusion, temporal, evaluation, preprocessing, training, and registry modules.
 
 ## Key Features
 
-- **Ingest** transactions through CSV/JSON upload, streaming ingestion, the simulator or the multi-entity graph importer.
-- **Score** records, batches and replayed datasets across BAF, IEEE-CIS, PaySim, IBM AML and Elliptic models.
-- **Investigate** alerts in a case workbench with a staged pipeline, explanations and an explicit human-review path.
-- **Explore** a bounded two-hop tenant graph with typed nodes (`account`, `device`, `beneficiary`, `ip`), chronological replay and JSON/GraphML/GEXF export.
+- **Ingest** transactions through CSV/JSON upload, streaming ingestion, the simulator, or the multi-entity graph importer, then seed a deterministic sample graph with `scripts/seed_sample_graph.py`.
+- **Score** records, batches, and replayed datasets across BAF, IEEE-CIS, PaySim, IBM AML, and Elliptic models.
+- **Investigate** alerts in a case workbench with a staged pipeline, explanations, and an explicit human-review path.
+- **Explore** a bounded two-hop tenant graph with typed nodes (`account`, `device`, `beneficiary`, `ip`), chronological replay, and JSON/GraphML/GEXF export.
 - **Detect** live clusters from persisted flagged transactions and high-risk accounts alongside cached dataset clusters.
+- **Surface new-account fraud and onboarding risk** with KYC status, newly onboarded account filters, explainable risk drivers, and direct links to the two-hop graph, case workbench and graph-import comparison.
+- **Compare benchmarks** across datasets with PR-AUC, ROC-AUC, precision, recall, F1 and false-alert rate (FPR) read from populated report artifacts.
 - **Audit** analyst decisions with a tenant-scoped SHA-256 hash chain and optional Ed25519 signatures.
+- **Deploy with an external database** such as Supabase PostgreSQL through `DATABASE_URL`, with the bundled PostgreSQL container available only behind the optional `local-db` Compose profile.
 
 ## Repository Structure
 
 ```text
 .
-├── apps/
-│   ├── api/                 FastAPI gateway, ingestion, outbox, cases and audit
-│   └── web/                 Next.js analyst console
+├── frontend/                Next.js analyst console, own .env.local and .env.example
+├── backend/                 FastAPI gateway, ingestion, outbox, cases, audit, own .env and .env.example
 ├── src/                     ML pipeline: loaders, features, training, evaluation, inference API
-├── ml/                      Consolidated signals, graph, fusion, temporal, evaluation and training modules
-├── config/                  Detection thresholds, pipeline stages and JA3 fingerprints
+├── ml/                      Consolidated signals, graph, fusion, temporal, evaluation, and training modules
+├── config/                  Detection thresholds, pipeline stages, and JA3 fingerprints
 ├── configs/                 Dataset training configurations
 ├── data/                    Small sample CSVs (full datasets are not bundled)
-├── docker/                  API, Kafka consumer and web Dockerfiles
-├── docs/                    Architecture, API and operations documentation
-├── scripts/                 Setup, migration, verification and evaluation helpers
-├── tests/                   Deployment, consolidation and security contract tests
+├── docker/                  API, Kafka consumer, and web Dockerfiles
+├── docs/                    Architecture, API, and operations documentation
+├── scripts/                 Setup, migration, verification, and evaluation helpers
+├── tests/                   Deployment, consolidation, and security contract tests
+├── command.md               UV-oriented model training and evaluation commands
 └── .github/workflows/       Continuous integration and container release workflows
 ```
 
-Key documentation:
+### Documentation
 
-- [`docs/architecture.md`](docs/architecture.md) — services, data flow, graph model and ML datasets.
-- [`docs/api.md`](docs/api.md) — gateway and inference endpoints.
-- [`docs/operations.md`](docs/operations.md) — setup, training, optional distributed profile, tests and environment audit.
+- [`docs/architecture.md`](docs/architecture.md) — Services, data flow, graph model, and ML datasets.
+- [`docs/api.md`](docs/api.md) — Gateway and inference endpoints.
+- [`docs/operations.md`](docs/operations.md) — Setup, training, optional distributed profile, tests, and environment audit.
+- [`command.md`](command.md) — Dataset downloads, model training, artifact rebuilds, and evaluation commands.
 
 ## High-Level Workflow
 
@@ -68,27 +72,32 @@ The console sends authenticated requests to the gateway. The gateway persists te
 - Node.js 22+ and npm
 - Optional: Docker with Compose for the distributed profile
 
-The inference service, gateway, workers and ML scripts share one pinned `requirements.txt`.
+The inference service, gateway, workers, and ML scripts share one pinned `requirements.txt`.
+
+Environment configuration is split by application:
+
+- **Backend:** copy `backend/.env.example` to `backend/.env` and set the database URL, JWT secret, PII mask salt and allowed console origins. The gateway loads this file automatically, including when launched from the repository root.
+- **Frontend:** copy `frontend/.env.example` to `frontend/.env.local` and set only the browser-facing `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_DEMO_MODE`. No backend secrets belong in this file.
 
 ### Windows (PowerShell)
+
+Create the UV virtual environment, install the pinned requirements, prepare both application env files and initialize the database:
 
 ```powershell
 # Python environment
 uv venv env --python 3.12
-uv pip install --index-strategy unsafe-best-match --python env\Scripts\python.exe -r requirements.txt
+uv pip install --python env\Scripts\python.exe --index-strategy unsafe-best-match -r requirements.txt
 
-# Console environment
-Copy-Item apps\web\.env.example apps\web\.env.local
-Push-Location apps\web
+# Application environments and console dependencies
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env.local
+cd frontend
 npm ci
-Pop-Location
+cd ..
 
 # Database and first administrator
-.\env\Scripts\python.exe scripts/migrate_database.py
-.\env\Scripts\python.exe scripts/create_user.py --email admin@aegis.local --full-name "Lead Investigator" --org "Financial Intelligence Unit" --role ADMIN
-
-# Start ML (:8080), gateway (:8000) and console (:3000)
-.\scripts\dev.ps1
+uv run --no-project --python env\Scripts\python.exe scripts\migrate_database.py
+uv run --no-project --python env\Scripts\python.exe scripts\create_user.py --email admin@aegis.local --full-name "Lead Investigator" --org "Financial Intelligence Unit" --role ADMIN
 ```
 
 ### macOS / Linux
@@ -96,91 +105,123 @@ Pop-Location
 ```bash
 # Python environment
 uv venv env --python 3.12
-uv pip install --index-strategy unsafe-best-match --python env/bin/python -r requirements.txt
+uv pip install --python env/bin/python --index-strategy unsafe-best-match -r requirements.txt
 
-# Console environment
-cp apps/web/.env.example apps/web/.env.local
-(cd apps/web && npm ci)
+# Application environments and console dependencies
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env.local
+cd frontend
+npm ci
+cd ..
 
 # Database and first administrator
-env/bin/python scripts/migrate_database.py
-env/bin/python scripts/create_user.py --email admin@aegis.local --full-name "Lead Investigator" --org "Financial Intelligence Unit" --role ADMIN
+uv run --no-project --python env/bin/python scripts/migrate_database.py
+uv run --no-project --python env/bin/python scripts/create_user.py --email admin@aegis.local --full-name "Lead Investigator" --org "Financial Intelligence Unit" --role ADMIN
 ```
 
-Start the three services in separate terminals:
+You can also activate the environment with `.\env\Scripts\Activate.ps1` (Windows) or `source env/bin/activate` (macOS/Linux) and replace `uv run --no-project --python ...` with `python` for subsequent commands.
 
-```bash
-# Terminal 1 - ML inference service
-env/bin/python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8080
+### Run the services
 
-# Terminal 2 - API gateway
-(cd apps/api && ../../env/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000)
+Start the three services in separate terminals from the repository root:
 
-# Terminal 3 - web console
-(cd apps/web && npm run dev)
+```powershell
+# Terminal 1 — ML inference service (:8080)
+uv run --no-project --python env\Scripts\python.exe -m uvicorn src.api.app:app --host 127.0.0.1 --port 8080
+
+# Terminal 2 — API gateway (:8000), loads backend/.env automatically
+uv run --no-project --python env\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 3 — Web console (:3000), loads frontend/.env.local
+cd frontend
+npm run dev
 ```
 
-Open `http://127.0.0.1:3000` for the console. API documentation is served at `http://127.0.0.1:8000/docs`.
+macOS/Linux uses the same commands with `uv run --no-project --python env/bin/python`. The backend and frontend run independently when each app's env file is configured: run only Terminal 2 for the gateway, or only Terminal 3 for the console with `NEXT_PUBLIC_API_URL` set in `frontend/.env.local`. For a local production console build, run `npm run build` then `npm run start` from `frontend/`.
 
-The gateway requires the inference service for scoring, schema and batch routes. If the inference service is offline, those routes return `503`, while `/api/v1/ml/clusters` falls back to live tenant clusters.
+### Alternative: Windows one-command launcher
 
-### Optional container profile
+On Windows, `.\scripts\run.ps1` runs migrations and starts the ML inference service, API gateway and web console together from the repository root:
 
-`docker-compose.yml` provides PostgreSQL/pgvector, Redis, API, worker/beat and web services, plus profiles for graph, analytics, streaming, observability and local AI. These services are optional for the SQLite local profile and require a container runtime. See [`docs/operations.md`](docs/operations.md) for environment requirements.
+```powershell
+.\scripts\run.ps1
+
+# Skip the migration step
+.\scripts\run.ps1 -SkipMigrations
+```
+
+- **Console:** `http://127.0.0.1:3000`
+- **API docs:** `http://127.0.0.1:8000/docs`
+- **Backend health:** `http://127.0.0.1:8000/health`
+
+> **Service dependency:** The gateway requires the inference service for scoring, schema, and batch routes. If it is offline, those routes return `503`, while `/api/v1/ml/clusters` falls back to live tenant clusters.
+
+### Optional Container Profile
+
+`docker-compose.yml` provides Redis, ML inference, migration, API, worker/beat and web services, plus profiles for local PostgreSQL (`local-db`), graph, analytics, streaming, observability, and local AI. Backend services load `backend/.env` through `env_file`; the web build reads `frontend/.env.local` through Compose interpolation:
+
+```powershell
+docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build
+```
+
+The stack can target an external PostgreSQL service such as Supabase or the optional `local-db` container. The container stack requires a container runtime; see [`docs/operations.md`](docs/operations.md) for Supabase setup, environment configuration and persistent storage requirements.
 
 ## Investigation Pipeline
 
-The canonical investigation pipeline is shared by the gateway, worker and console. Stage names and labels are sourced from `config/pipeline_stages.json`.
+The canonical investigation pipeline is shared by the gateway, worker, and console. Stage names and labels are sourced from `config/pipeline_stages.json`.
 
-| Stage | Label |
-| :--- | :--- |
-| `DATA_INGESTION` | Data Ingestion |
-| `PREPROCESSING` | Preprocessing & Data Quality |
-| `TEMPORAL_ANALYSIS` | Temporal Velocity & Structuring Rules |
-| `TRANSFORMER_INFERENCE` | Transformer Sequence Inference |
-| `BEHAVIORAL_ANALYSIS` | Behavioral Outlier Detection (Isolation Forest) |
-| `GRAPH_CORRELATION` | Graph Correlation & Cycle Analysis |
-| `SHAP_EXPLANATION` | SHAP Feature Attribution (TreeExplainer) |
-| `FORMAL_VERIFICATION` | Rule-Based Evidence Verification |
-| `THREAT_MEMORY` | Threat Memory Retrieval & Vector Search |
-| `EVIDENCE_FUSION` | Multi-Layer Evidence Fusion |
-| `OLLAMA_INVESTIGATION` | Local Investigation Intelligence (Ollama) |
-| `FINAL_DOSSIER` | Final Compliance Dossier Compilation |
+| Stage                   | Label                                           |
+| :---------------------- | :---------------------------------------------- |
+| `DATA_INGESTION`        | Data Ingestion                                  |
+| `PREPROCESSING`         | Preprocessing & Data Quality                    |
+| `TEMPORAL_ANALYSIS`     | Temporal Velocity & Structuring Rules           |
+| `TRANSFORMER_INFERENCE` | Transformer Sequence Inference                  |
+| `BEHAVIORAL_ANALYSIS`   | Behavioral Outlier Detection (Isolation Forest) |
+| `GRAPH_CORRELATION`     | Graph Correlation & Cycle Analysis              |
+| `SHAP_EXPLANATION`      | SHAP Feature Attribution (TreeExplainer)        |
+| `FORMAL_VERIFICATION`   | Rule-Based Evidence Verification                |
+| `THREAT_MEMORY`         | Threat Memory Retrieval & Vector Search         |
+| `EVIDENCE_FUSION`       | Multi-Layer Evidence Fusion                     |
+| `OLLAMA_INVESTIGATION`  | Local Investigation Intelligence (Ollama)       |
+| `FINAL_DOSSIER`         | Final Compliance Dossier Compilation            |
 
 ## Models and Data
 
-Datasets are configured in `configs/` and expected under `data/raw/<dataset>/`; only small sample files are included. Training and evaluation write metrics under `reports/` and artifacts under `models/`. Supported datasets are BAF, IEEE-CIS, PaySim, IBM AML and Elliptic.
+Datasets are configured in `configs/` and expected under `data/raw/<dataset>/`; only small sample files are included. Training and evaluation write metrics under `reports/` and artifacts under `models/`. Supported datasets are BAF, IEEE-CIS, PaySim, IBM AML, and Elliptic. See [`command.md`](command.md) for all UV-oriented download, training, artifact rebuild, and evaluation commands.
 
-- PaySim is a synthetic mobile-money simulator. Its loader drops post-transaction balance columns, and `configs/paysim.yaml` exposes a `balance_free` option for models that omit balance-derived features.
-- Elliptic loads node features, labels and directed edges, preserves unknown-labelled nodes and uses a strict temporal split with local and one-to-two-hop neighbour aggregates.
-- Scam and fake-job/KYC behavioural signals live in `ml/signals.py`.
-- Realtime single-record scoring enriches records with prior tenant history when entity identifiers are present.
-- Model metrics in the console come from report artifacts when present; values are not fabricated when a report is missing.
+- **PaySim:** Synthetic mobile-money simulator. Its loader drops post-transaction balance columns, and `configs/paysim.yaml` exposes a `balance_free` option for models that omit balance-derived features.
+- **Elliptic:** Loads node features, labels, and directed edges, preserves unknown-labelled nodes, and uses a strict temporal split with local and one-to-two-hop neighbour aggregates.
+- **Signals:** Scam, fake-job and KYC behavioural signals live in `ml/signals.py`; account APIs combine them with persisted onboarding metadata (`account_age_days`, `kyc_status`, `is_new_account`) for explainable onboarding risk.
+- **Real-time scoring:** Single-record scoring enriches records with prior tenant history when entity identifiers are present.
+- **Reporting:** Model metrics in the console come from `reports/model_comparison.csv` and `reports/*_metrics.json` when present; precision, recall, PR-AUC, ROC-AUC and false-alert rate (FPR) are shown side by side, and missing values are not fabricated.
+- **Benchmark caveat:** Datasets are archival or synthetic rather than live Indian UPI records; see [`docs/operations.md`](docs/operations.md) for sources, terms and the external RBI/NCRP baseline context.
 
 ## Testing
 
-Windows (PowerShell):
+Run with your virtual environment activated:
+
+### Windows (PowerShell)
 
 ```powershell
-# Python contract and security suite
-.\env\Scripts\python.exe -m pytest -q --tb=short tests
+# Python contract, route and security suite
+uv run --no-project --python env\Scripts\python.exe -m pytest -q --tb=short tests
 
 # Console
-Push-Location apps\web
-npx tsc --noEmit
-npm run lint
-npm test -- --run
-Pop-Location
+npm --prefix frontend exec tsc -- --noEmit
+npm --prefix frontend run lint
+npm --prefix frontend test -- --run
 ```
 
-macOS / Linux:
+### macOS / Linux
 
 ```bash
-# Python contract and security suite
-env/bin/python -m pytest -q --tb=short tests
+# Python contract, route and security suite
+uv run --no-project --python env/bin/python -m pytest -q --tb=short tests
 
 # Console
-(cd apps/web && npx tsc --noEmit && npm run lint && npm test -- --run)
+npm --prefix frontend exec tsc -- --noEmit
+npm --prefix frontend run lint
+npm --prefix frontend test -- --run
 ```
 
 ## License

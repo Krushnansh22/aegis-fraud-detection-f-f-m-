@@ -3,7 +3,7 @@
 Creates reproducible, SHA-256 verified backup bundles covering:
 - SQLite DB (using SQLite online backup API) OR PostgreSQL logical SQL dump (`pg_dump` or WSL/local PG URL),
 - Model artifacts + SHA-256 manifests (`ml/models`),
-- External audit anchors (`apps/api/audit_anchors` or configured dir),
+- External audit anchors (`backend/audit_anchors` or configured dir),
 - Threat memory store (`ml/models/threat_memory`).
 
 And performs non-destructive verified restores into a target path / disposable DB.
@@ -79,7 +79,7 @@ def create_backup_bundle(
 
     for sub_name, src_dir in [
         ("models", models_dir or (ROOT / "ml" / "models")),
-        ("audit_anchors", anchors_dir or (ROOT / "apps" / "api" / "audit_anchors")),
+        ("audit_anchors", anchors_dir or (ROOT / "backend" / "audit_anchors")),
     ]:
         if src_dir.exists():
             dst_sub = bundle_dir / sub_name
@@ -163,7 +163,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     b_p = sub.add_parser("backup")
     b_p.add_argument("--output-dir", default=str(ROOT / "backups"))
-    b_p.add_argument("--sqlite-db", default=str(ROOT / "apps" / "api" / "aegis.db"))
+    b_p.add_argument("--sqlite-db", default=str(ROOT / "backend" / "aegis.db"))
     b_p.add_argument("--pg-url", default=None)
 
     r_p = sub.add_parser("restore")

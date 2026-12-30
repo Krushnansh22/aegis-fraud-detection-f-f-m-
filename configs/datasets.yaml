@@ -119,3 +119,32 @@ datasets:
         max_rows: 6700000
         label_column: "isFraud"
     notes: "Expects ~6.36M rows in PS_*_log.csv with isFraud label column."
+
+  elliptic:
+    display_name: "Elliptic Data Set (Bitcoin transaction graph)"
+    kind: dataset
+    slug: "ellipticco/elliptic-data-set"
+    search_query: "elliptic bitcoin transaction graph"
+    target_dir: "data/raw/elliptic"
+    requires_rules_acceptance: false
+    download_mode: full
+    expected_files:
+      - pattern: "elliptic_txs_features.csv"
+        min_files: 1
+        min_file_size_mb: 5.0
+        min_rows: 200000
+        max_rows: 210000
+        label_column: null
+      - pattern: "elliptic_txs_classes.csv"
+        min_files: 1
+        min_file_size_mb: 0.1
+        min_rows: 200000
+        max_rows: 210000
+        label_column: "class"
+      - pattern: "elliptic_txs_edgelist.csv"
+        min_files: 1
+        min_file_size_mb: 0.5
+        min_rows: 230000
+        max_rows: 240000
+        label_column: null
+    notes: "Expects txId, time_step and feature columns; class labels (1 illicit, 2 licit, unknown); txId1/txId2 edge list."

@@ -292,7 +292,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ml.registry import MODEL_DIR, load_manifest, verify_artifact
 
 
 @dataclass

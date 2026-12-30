@@ -422,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
         "--dataset",
         nargs="+",
         default=["all"],
-        help="Dataset key(s) from configs/datasets.yaml (baf, ieee_cis, ibm_aml, paysim, or all).",
+        help="Dataset key(s) from configs/datasets.yaml (baf, ieee_cis, ibm_aml, paysim, elliptic, or all).",
     )
     parser.add_argument(
         "--force",

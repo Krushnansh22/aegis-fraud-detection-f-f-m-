@@ -1,4 +1,4 @@
-﻿# Node & Web
+# Node & Web
 node_modules/
 .next/
 out/
@@ -24,7 +24,7 @@ __pycache__/
 env/
 venv/
 .venv/
-apps/api/ml/
+backend/ml/
 build/
 develop-eggs/
 dist/
@@ -32,7 +32,7 @@ downloads/
 eggs/
 /lib/
 /lib64/
-!apps/web/src/lib/
+!frontend/src/lib/
 parts/
 sdist/
 var/
@@ -66,7 +66,7 @@ aegis.db
 uploads/*
 !uploads/.gitkeep
 audit_anchors/
-apps/api/audit_anchors/
+backend/audit_anchors/
 
 # Local public datasets: never commit data files, raw archives, or Kaggle secrets.
 data/*

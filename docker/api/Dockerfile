@@ -16,7 +16,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt && \
     pip install --no-cache-dir --upgrade "setuptools>=78.1.1" "wheel>=0.46.2" "urllib3>=2.8.0"
 
-COPY apps/api /app
+COPY backend /app
 COPY ml /app/ml
 COPY config /app/config
 COPY scripts /app/scripts

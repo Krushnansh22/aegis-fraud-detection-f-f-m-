@@ -159,7 +159,6 @@ Design rules:
 import math
 from typing import Any, Optional
 
-from ml.fusion import EvidenceItem, LayerScore, UnifiedRiskProfile
 
 LAYER_NAMES = ("temporal", "behavioral", "graph", "historical", "contextual")
 
@@ -1156,7 +1155,6 @@ from typing import Any, Iterable, Optional
 
 import pandas as pd
 
-from ml.fusion import EvidenceItem
 
 
 @dataclass
@@ -1733,7 +1731,6 @@ high-confidence or high-risk label into an export.
 
 from typing import Any
 
-from ml.fusion import UnifiedRiskProfile
 
 NARRATIVE_WITHHELD_TEXT = (
     "[WITHHELD: investigative narrative failed evidence verification and must be "

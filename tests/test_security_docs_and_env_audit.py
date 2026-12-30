@@ -11,27 +11,50 @@ def _read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def test_env_example_contains_no_real_secrets():
-    env = _read(".env.example")
-    values = {}
-    for line in env.splitlines():
+def _env_values(path: str) -> dict[str, str]:
+    values: dict[str, str] = {}
+    for line in _read(path).splitlines():
         if line.strip().startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
         values[key.strip()] = value.strip()
+    return values
 
-    assert values["SECRET_KEY"].startswith("aegis_super_secret_jwt_key_development")
-    assert values["AEGIS_PII_MASK_SALT"].startswith("CHANGE_ME")
-    assert values["DB_PASSWORD"] == "CHANGE_ME"
-    assert values["NEXT_PUBLIC_DEMO_MODE"] == "false"
-    assert len(values) == 18, "keep .env.example limited to the core variables"
+
+def test_env_examples_are_split_and_contain_no_real_secrets():
+    backend = _read("backend/.env.example")
+    frontend = _read("frontend/.env.example")
+    backend_values = _env_values("backend/.env.example")
+    frontend_values = _env_values("frontend/.env.example")
+
+    assert set(backend_values) == {
+        "ENVIRONMENT",
+        "DEBUG",
+        "SECRET_KEY",
+        "AEGIS_PII_MASK_SALT",
+        "ALLOWED_ORIGINS",
+        "DATABASE_URL",
+    }
+    assert set(frontend_values) == {"NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_DEMO_MODE"}
+    assert "NEXT_PUBLIC_" not in backend
+    assert not any(key in frontend for key in ("SECRET_KEY", "DATABASE_URL", "AEGIS_PII_MASK_SALT"))
+
+    assert backend_values["ENVIRONMENT"] == "production"
+    assert backend_values["DEBUG"] == "false"
+    assert backend_values["SECRET_KEY"].startswith("aegis_super_secret_jwt_key_development")
+    assert backend_values["AEGIS_PII_MASK_SALT"].startswith("CHANGE_ME")
+    assert "<supabase-host>" in backend_values["DATABASE_URL"]
+    assert "ssl=require" in backend_values["DATABASE_URL"]
+    assert frontend_values["NEXT_PUBLIC_DEMO_MODE"] == "false"
+    assert frontend_values["NEXT_PUBLIC_API_URL"].startswith("http")
     for key in ("KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_API_TOKEN", "NEO4J_PASSWORD", "CLICKHOUSE_PASSWORD"):
-        assert key not in values, f"{key} belongs in optional deployment overrides"
-    assert not re.search(r"(sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,})", env)
+        assert key not in backend_values, f"{key} belongs in optional deployment overrides"
+    for text in (backend, frontend):
+        assert not re.search(r"(sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,})", text)
 
 
 def test_production_guard_rejects_unsafe_defaults():
-    config = _read("apps/api/app/core/config.py")
+    config = _read("backend/app/core/config.py")
     assert "def validate_runtime_settings" in config
     for required in (
         "DEFAULT_SECRET_KEY",
@@ -42,14 +65,15 @@ def test_production_guard_rejects_unsafe_defaults():
         assert required in config
 
     # The runtime guard must be invoked during app startup, not only defined.
-    main = _read("apps/api/app/main.py")
+    main = _read("backend/app/main.py")
     assert "validate_runtime_settings" in main
 
 
 def test_operations_env_audit_covers_every_sample_variable():
     env_vars = {
         match.group(1)
-        for line in _read(".env.example").splitlines()
+        for path in ("backend/.env.example", "frontend/.env.example")
+        for line in _read(path).splitlines()
         if (match := re.match(r"^([A-Z][A-Z0-9_]+)=", line.strip()))
     }
     ops = _read("docs/operations.md")
@@ -58,7 +82,7 @@ def test_operations_env_audit_covers_every_sample_variable():
 
     assert env_vars <= audited, f"un-audited sample variables: {sorted(env_vars - audited)}"
     assert len(audited) == 141, "the audit should retain every originally documented variable"
-    assert len(env_vars) == 18
+    assert len(env_vars) == 8
     assert "| Variable | Referenced in | Production | Development | Consolidation |" in audit_section
     assert "### Trimmed `.env.example`" in audit_section
     assert "no runtime values were changed" in audit_section
@@ -70,16 +94,44 @@ def test_operations_env_audit_covers_every_sample_variable():
 
 def test_documentation_is_consolidated_and_has_no_event_language():
     root_docs = {p.name for p in ROOT.glob("*.md")}
-    assert root_docs == {"README.md", "CHANGELOG.md", "license.md"}
-    docs = {p.name for p in (ROOT / "docs").iterdir() if p.is_file()}
+    # The planning notes may exist locally but are not part of the shipped docs.
+    assert {"README.md", "CHANGELOG.md", "license.md", "context.md", "command.md"} <= root_docs
+    assert root_docs <= {
+        "README.md",
+        "CHANGELOG.md",
+        "license.md",
+        "context.md",
+        "command.md",
+        "implementation_plan.md",
+    }
+    docs = {p.name.lower() for p in (ROOT / "docs").iterdir() if p.is_file()}
     assert docs == {"architecture.md", "api.md", "operations.md"}
 
     forbidden = re.compile(
         r"\b(hackathon|competition|phase one|phase two|phase 1|phase 2|mlh|devfolio|judge)\b",
         re.IGNORECASE,
     )
-    for path in [ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "license.md", *(ROOT / "docs").glob("*.md")]:
+    for path in [
+        ROOT / "README.md",
+        ROOT / "CHANGELOG.md",
+        ROOT / "license.md",
+        ROOT / "command.md",
+        *(ROOT / "docs").glob("*.md"),
+    ]:
         assert not forbidden.search(path.read_text(encoding="utf-8")), f"event wording in {path.name}"
+
+    commands = _read("command.md")
+    for required in (
+        "uv venv env --python 3.12",
+        "scripts\\train_models.py",
+        "scripts\\run_intelligence_v2_benchmark.py",
+        "scripts\\train_gnn.py",
+        "scripts\\train_transformer.py",
+        "scripts\\retrain_models.py",
+        "src.train",
+        "scripts\\download_data.py",
+    ):
+        assert required in commands, f"command.md missing: {required}"
 
 
 def test_readme_has_standard_sections_and_valid_local_links():
@@ -105,6 +157,17 @@ def test_readme_has_standard_sections_and_valid_local_links():
     assert "npm ci" in readme or "npm install" in readme
     assert "scripts/migrate_database.py" in readme
 
+    # Run commands must match the backend/frontend split and app-owned envs.
+    assert "backend\\.env.example" in readme
+    assert "frontend\\.env.example" in readme
+    assert "uvicorn app.main:app --app-dir backend" in readme
+    assert "cd frontend" in readme
+    assert "npm run dev" in readme
+    assert "docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build" in readme
+    operations = _read("docs/operations.md")
+    assert "uvicorn app.main:app --app-dir backend" in operations
+    assert "docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build" in operations
+
     # Level-0 workflow diagram must exist and show the core data path.
     assert "```mermaid" in readme
     diagram = readme.split("```mermaid", 1)[1].split("```", 1)[0]
@@ -124,8 +187,8 @@ def test_readme_directory_structure_matches_repository():
     readme = _read("README.md")
     tree = readme.split("## Repository Structure", 1)[1].split("```", 2)[1]
     for directory in (
-        "apps/web",
-        "apps/api",
+        "frontend",
+        "backend",
         "src",
         "ml",
         "configs",
@@ -136,6 +199,5 @@ def test_readme_directory_structure_matches_repository():
         ".github/workflows",
     ):
         assert (ROOT / directory).is_dir(), f"documented directory missing: {directory}"
-        # Nested trees show "apps/" then "web/", so verify each path component.
         for part in directory.split("/"):
             assert f"{part}/" in tree, f"directory {directory} not described in README tree"

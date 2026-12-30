@@ -31,12 +31,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt ruff pip-audit bandit cyclonedx-bom
       - name: Ruff static lint
-        run: ruff check --select E4,E7,E9,F apps/api ml scripts tests
+        run: ruff check --select E4,E7,E9,F backend ml scripts tests
       - name: Ruff security rules
-        run: ruff check --select S --ignore S110,S112 apps/api/app ml
+        run: ruff check --select S --ignore S110,S112 backend/app ml
       - name: Bandit, dependency audit, secret scan and SBOM
         run: |
-          bandit -r apps/api/app ml -ll
+          bandit -r backend/app ml -ll
           pip-audit -r requirements.txt
           python scripts/secret_scan_v3.py ci-secret-scan.json
           cyclonedx-py requirements requirements.txt -o sbom.cdx.json
@@ -57,14 +57,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: apps/web
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx tsc --noEmit
       - run: npm run lint
@@ -78,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: web-sbom
-          path: apps/web/web-sbom.cdx.json
+          path: frontend/web-sbom.cdx.json
 
   docker:
     name: Docker image builds

@@ -28,8 +28,8 @@ from typing import Any
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "apps" / "api"
-WEB_DIR = ROOT / "apps" / "web"
+API_DIR = ROOT / "backend"
+WEB_DIR = ROOT / "frontend"
 EVIDENCE = ROOT / "reports" / "2026-12-18-live-dashboard-audit.json"
 SHOT_DIR = ROOT / "reports"
 

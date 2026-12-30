@@ -39,7 +39,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 ROOT = Path(__file__).resolve().parents[1]
-for path in (str(ROOT), str(ROOT / "apps" / "api"), str(ROOT / "scripts")):
+for path in (str(ROOT), str(ROOT / "backend"), str(ROOT / "scripts")):
     if path not in sys.path:
         sys.path.insert(0, path)
 

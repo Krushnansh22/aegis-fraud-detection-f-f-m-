@@ -242,7 +242,7 @@ CSV_TEXT_COLUMNS: tuple[str, ...] = (
 def sanitize_csv_cell(value: Any, *, quote: bool = False) -> str:
     """Neutralize spreadsheet formula-injection prefixes (`=`, `+`, `-`, `@`, `\\t`, `\\r`).
 
-    Matches ``apps/web/src/lib/sanitize.ts`` (`sanitizeCsvCell`) so CSV exports or
+    Matches ``frontend/src/lib/sanitize.ts`` (`sanitizeCsvCell`) so CSV exports or
     rendered summaries cannot trigger Excel/Calc formula execution (e.g. `=cmd|'/C calc'!A0`).
     Leading whitespace is ignored when detecting the prefix, so ``" =1+1"`` is
     neutralized as well.
@@ -605,12 +605,6 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 import pandas as pd
 
-from ml.preprocessing import (
-    DatasetSchemaAdapter,
-    CANONICAL_REQUIRED_COLUMNS,
-    CANONICAL_OPTIONAL_COLUMNS,
-)
-from ml.preprocessing import CSV_TEXT_COLUMNS, sanitize_csv_cell
 
 REQUIRED_COLUMNS = set(CANONICAL_REQUIRED_COLUMNS)
 OPTIONAL_COLUMNS = set(CANONICAL_OPTIONAL_COLUMNS)
@@ -918,7 +912,6 @@ from xrpl.asyncio.clients import AsyncJsonRpcClient, AsyncWebsocketClient
 from xrpl.models.requests import AccountTx, ServerInfo, Subscribe
 from xrpl.utils import drops_to_xrp, hex_to_str, ripple_time_to_datetime
 
-from ml.preprocessing import DataQualityPipeline, PreprocessingReport
 
 XRPL_NETWORK_URLS: dict[str, dict[str, str]] = {
     "testnet": {

@@ -27,7 +27,7 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "apps" / "api"
+API_DIR = ROOT / "backend"
 REPORT_PATH = ROOT / "reports" / "dr_recovery_report.json"
 
 sys.path.insert(0, str(ROOT))
