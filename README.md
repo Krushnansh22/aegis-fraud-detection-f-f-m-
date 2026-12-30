@@ -79,7 +79,29 @@ Environment configuration is split by application:
 - **Backend:** copy `backend/.env.example` to `backend/.env` and set the database URL, JWT secret, PII mask salt and allowed console origins. The gateway loads this file automatically, including when launched from the repository root.
 - **Frontend:** copy `frontend/.env.example` to `frontend/.env.local` and set only the browser-facing `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_DEMO_MODE`. No backend secrets belong in this file.
 
-### Windows (PowerShell)
+### One-command setup (Windows and Linux)
+
+The setup scripts perform the complete project setup from a fresh checkout: create the UV environment, install Python and frontend dependencies, generate local development env files (existing env files are left untouched), run migrations, create the administrator, download and verify datasets when Kaggle credentials are present, train and validate dataset models, and train/rebuild the registry-packaged models.
+
+**Windows (PowerShell):**
+
+```powershell
+.\scripts\setup_windows.ps1
+```
+
+**Linux:**
+
+```bash
+bash scripts/setup_linux.sh
+```
+
+Useful options: `-SkipData` / `--skip-data`, `-SkipTraining` / `--skip-training`, `-SkipFrontend` / `--skip-frontend`, `-SkipMigrations` / `--skip-migrations` and `-SkipRegistryModels` / `--skip-registry-models`. Dataset download requires Kaggle credentials (`KAGGLE_USERNAME`/`KAGGLE_KEY`, `KAGGLE_API_TOKEN`, or `~/.kaggle/kaggle.json`); without them the setup continues with registry model training.
+
+After setup, run the complete stack with either local processes (`.\scripts\run.ps1`) or Docker Compose (`.\scripts\run.ps1 -Docker`). The two-command workflow is therefore setup, then run.
+
+### Manual setup
+
+#### Windows (PowerShell)
 
 Create the UV virtual environment, install the pinned requirements, prepare both application env files and initialize the database:
 
@@ -100,7 +122,7 @@ uv run --no-project --python env\Scripts\python.exe scripts\migrate_database.py
 uv run --no-project --python env\Scripts\python.exe scripts\create_user.py --email admin@aegis.local --full-name "Lead Investigator" --org "Financial Intelligence Unit" --role ADMIN
 ```
 
-### macOS / Linux
+#### macOS / Linux
 
 ```bash
 # Python environment
@@ -139,16 +161,22 @@ npm run dev
 
 macOS/Linux uses the same commands with `uv run --no-project --python env/bin/python`. The backend and frontend run independently when each app's env file is configured: run only Terminal 2 for the gateway, or only Terminal 3 for the console with `NEXT_PUBLIC_API_URL` set in `frontend/.env.local`. For a local production console build, run `npm run build` then `npm run start` from `frontend/`.
 
-### Alternative: Windows one-command launcher
+### One-command launcher
 
-On Windows, `.\scripts\run.ps1` runs migrations and starts the ML inference service, API gateway and web console together from the repository root:
+On Windows, `.\scripts\run.ps1` runs migrations and starts the ML inference service, API gateway and web console together from the repository root. Add `-Docker` to build and start the full stack with Docker Compose instead:
 
 ```powershell
+# Local processes (uses env\Scripts\python.exe and npm)
 .\scripts\run.ps1
 
-# Skip the migration step
+# Skip the local migration step
 .\scripts\run.ps1 -SkipMigrations
+
+# Containerized stack (equivalent to the Compose command below)
+.\scripts\run.ps1 -Docker
 ```
+
+The `-Docker` mode runs `docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build`; migrations run in the Compose `migrate` service. On Linux, run `bash scripts/setup_linux.sh` for setup and use the Compose command directly or `pwsh ./scripts/run.ps1 -Docker` if PowerShell is installed.
 
 - **Console:** `http://127.0.0.1:3000`
 - **API docs:** `http://127.0.0.1:8000/docs`

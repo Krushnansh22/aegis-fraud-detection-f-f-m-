@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import axios from "axios";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, LogOut, Menu, Search, UserRound } from "lucide-react";
 import { ThemeSwitcher } from "@/components/layout/ThemeSwitcher";
 import { QuickFindDialog } from "@/components/ui/QuickFindDialog";
-import { BASE_URL, isDemoMode, api } from "@/lib/api";
+import { isDemoMode, api } from "@/lib/api";
 import { navLabelForPath } from "@/lib/nav";
+import { usePipelineHealth } from "@/hooks/api";
 import { AUTH_REFRESH_KEY, clearAuthSession, useAuth } from "@/hooks/useAuth";
 import { roleLabel } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,7 @@ export function Navbar({ onOpenMobileMenu }: NavbarProps) {
   const [quickFindOpen, setQuickFindOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [isMac, setIsMac] = useState(false);
-  const [apiState, setApiState] = useState<ApiState>("checking");
+  const healthQuery = usePipelineHealth();
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -65,31 +65,15 @@ export function Navbar({ onOpenMobileMenu }: NavbarProps) {
     };
   }, [profileOpen]);
 
-  useEffect(() => {
-    if (demo) {
-      setApiState("ready");
-      return;
-    }
-    let active = true;
-    const probe = async () => {
-      try {
-        const res = await axios.get(`${BASE_URL}/health/ready`, {
-          timeout: 5000,
-          validateStatus: () => true,
-        });
-        if (!active) return;
-        setApiState(res.status >= 200 && res.status < 300 ? "ready" : "degraded");
-      } catch {
-        if (active) setApiState("offline");
-      }
-    };
-    probe();
-    const timer = setInterval(probe, 30000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [demo]);
+  const apiState: ApiState = demo
+    ? "ready"
+    : healthQuery.isLoading
+      ? "checking"
+      : healthQuery.isError
+        ? "offline"
+        : healthQuery.data?.status === "HEALTHY"
+          ? "ready"
+          : "degraded";
 
   const currentLabel = navLabelForPath(pathname);
   const displayName = auth.user?.full_name || "Signed-in user";

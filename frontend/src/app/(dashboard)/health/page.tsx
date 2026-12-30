@@ -16,12 +16,39 @@ import {
   ShieldAlert,
 } from "lucide-react";
 
+const ACRONYMS: Record<string, string> = {
+  api: "API",
+  db: "DB",
+  gnn: "GNN",
+  id: "ID",
+  ja3: "JA3",
+  llm: "LLM",
+  sha: "SHA",
+  sql: "SQL",
+  tls: "TLS",
+  ttl: "TTL",
+  url: "URL",
+};
+
 function humanize(key: string) {
-  const text = key.replace(/_/g, " ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  const parts = key.replace(/_/g, " ").split(" ").filter(Boolean);
+  if (parts.length === 0) return key;
+  const words = parts.map((part) => {
+    const lower = part.toLowerCase();
+    if (ACRONYMS[lower]) return ACRONYMS[lower];
+    return lower;
+  });
+  const first = words[0];
+  words[0] = first.charAt(0).toUpperCase() + first.slice(1);
+  return words.join(" ");
 }
 
-function DetailValue({ value }: { value: unknown }) {
+function displayString(value: unknown): string {
+  if (typeof value === "object" && value !== null) return JSON.stringify(value);
+  return String(value);
+}
+
+function DetailValue({ value, depth = 0 }: { value: unknown; depth?: number }) {
   if (value === null || value === undefined || value === "") {
     return <span className="text-muted-foreground">not reported</span>;
   }
@@ -29,36 +56,74 @@ function DetailValue({ value }: { value: unknown }) {
     return <span>{value ? "Yes" : "No"}</span>;
   }
   if (Array.isArray(value)) {
-    return value.length ? <span className="break-words font-mono">{value.map(String).join(", ")}</span> : <span className="text-muted-foreground">none</span>;
+    return value.length ? (
+      <span className="break-words font-mono">{value.map(displayString).join(", ")}</span>
+    ) : (
+      <span className="text-muted-foreground">none</span>
+    );
   }
   if (typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>);
     if (entries.length === 0) return <span className="text-muted-foreground">not reported</span>;
-    return <KeyValueRows entries={entries} />;
+    if (depth >= 4) {
+      return <span className="break-all font-mono text-2xs">{JSON.stringify(value)}</span>;
+    }
+    return <KeyValueRows entries={entries} depth={depth + 1} />;
   }
   return <span className="break-all font-mono">{String(value)}</span>;
 }
 
-function KeyValueRows({ entries }: { entries: [string, unknown][] }) {
+function KeyValueRows({
+  entries,
+  depth = 0,
+}: {
+  entries: [string, unknown][];
+  depth?: number;
+}) {
   return (
     <dl className="divide-y divide-border/70">
       {entries.map(([key, value]) => (
         <div key={key} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-2 text-xs">
           <dt className="text-muted-foreground">{humanize(key)}</dt>
           <dd className="min-w-0 text-right text-foreground">
-            {value !== null && typeof value === "object" && !Array.isArray(value) ? (
-              <span className="break-words font-mono text-2xs text-muted-foreground">
-                {Object.entries(value as Record<string, unknown>)
-                  .map(([k, v]) => `${k}=${typeof v === "object" ? "…" : String(v)}`)
-                  .join(" · ") || "not reported"}
-              </span>
-            ) : (
-              <DetailValue value={value} />
-            )}
+            <DetailValue value={value} depth={depth} />
           </dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+function ServiceDetails({ details }: { details: [string, unknown][] }) {
+  const primitive = details.filter(
+    ([, value]) => value === null || typeof value !== "object" || Array.isArray(value)
+  );
+  const nested = details.filter(
+    ([, value]) => value !== null && typeof value === "object" && !Array.isArray(value)
+  );
+  return (
+    <div className="min-w-0 text-xs text-muted-foreground">
+      {primitive.length > 0 && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          {primitive.map(([key, value]) => (
+            <span key={key} className="inline-block max-w-full break-words">
+              {humanize(key)}: <span className="text-foreground"><DetailValue value={value} /></span>
+            </span>
+          ))}
+        </p>
+      )}
+      {nested.map(([key, value]) => (
+        <div
+          key={key}
+          className="mt-2 rounded-md border border-border/60 bg-muted/20 px-3 py-1.5"
+        >
+          <p className="pb-1 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+            {humanize(key)}
+          </p>
+          <DetailValue value={value} depth={1} />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -146,7 +211,7 @@ export default function SystemHealthPage() {
                   ([key, value]) => key !== "status" && value !== null && value !== undefined
                 );
                 return (
-                  <div key={name} className="grid gap-x-6 gap-y-1 px-5 py-3 md:grid-cols-[220px_120px_minmax(0,1fr)]">
+                  <div key={name} className="grid items-start gap-x-6 gap-y-1 px-5 py-3 md:grid-cols-[220px_140px_minmax(0,1fr)]">
                     <p className="text-[13px] font-medium text-foreground">{humanize(name)}</p>
                     <p className={`flex items-center gap-1.5 text-xs font-medium ${TONE_TEXT[status.tone] ?? "text-warning"}`}>
                       <span
@@ -155,18 +220,11 @@ export default function SystemHealthPage() {
                       />
                       {(status.label.charAt(0) + status.label.slice(1).toLowerCase()).replace(/_/g, " ")}
                     </p>
-                    <p className="min-w-0 text-xs text-muted-foreground">
-                      {details.length === 0
-                        ? "No further detail reported."
-                        : details.map(([key, value]) => (
-                            <span key={key} className="mr-4 inline-block max-w-full break-words">
-                              {humanize(key)}:{" "}
-                              <span className="text-foreground">
-                                {typeof value === "object" ? "reported" : typeof value === "boolean" ? (value ? "yes" : "no") : String(value)}
-                              </span>
-                            </span>
-                          ))}
-                    </p>
+                    {details.length === 0 ? (
+                      <p className="min-w-0 text-xs text-muted-foreground">No further detail reported.</p>
+                    ) : (
+                      <ServiceDetails details={details} />
+                    )}
                   </div>
                 );
               })}
@@ -177,10 +235,11 @@ export default function SystemHealthPage() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-sm">
-                                Optional intelligence layers
+                Optional intelligence layers
               </CardTitle>
               <CardDescription>
-                GNN and JA3 are only shown when the pipeline health endpoint reports them.
+                GNN and JA3 states are reported by the pipeline health endpoint. Disabled layers are
+                feature-flagged off and are not scored.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 text-xs sm:grid-cols-2">

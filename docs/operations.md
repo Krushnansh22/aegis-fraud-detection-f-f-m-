@@ -20,6 +20,24 @@ Do not put backend secrets in `frontend/.env.local`. The backend loads `backend/
 
 All Python commands use UV with the dedicated `env` virtual environment and the single pinned `requirements.txt`.
 
+### One-command setup
+
+For a complete setup in one step, run the platform setup script from the repository root:
+
+```powershell
+# Windows (PowerShell)
+.\scripts\setup_windows.ps1
+```
+
+```bash
+# Linux
+bash scripts/setup_linux.sh
+```
+
+Each script creates the UV environment (when missing), installs `requirements.txt` and frontend dependencies, prepares `backend/.env` and `frontend/.env.local` (creating a local-development backend env with generated secrets and SQLite only when the file does not exist), runs migrations, creates the administrator, downloads and verifies datasets when Kaggle credentials are available, trains dataset models, and trains/rebuilds the registry-packaged models. Pass `-SkipData`, `-SkipTraining`, `-SkipFrontend`, `-SkipMigrations` or `-SkipRegistryModels` on Windows (or `--skip-data`, `--skip-training`, `--skip-frontend`, `--skip-migrations`, `--skip-registry-models` on Linux) to skip stages. After setup, launch the complete stack with `.\scripts\run.ps1` locally or `.\scripts\run.ps1 -Docker` for Docker Compose.
+
+The manual steps below show the same setup commands individually.
+
 ### Windows (PowerShell)
 
 ```powershell
@@ -81,7 +99,7 @@ cd frontend
 npm run dev
 ```
 
-Only the gateway is needed for the backend API, and only the frontend is needed for the console; the ML inference service is required for scoring, schema and batch routes. `.\scripts\run.ps1` is a convenience launcher that runs migrations and starts all three services on Windows; pass `-SkipMigrations` to skip the migration step. It is not required.
+Only the gateway is needed for the backend API, and only the frontend is needed for the console; the ML inference service is required for scoring, schema and batch routes. `.\scripts\run.ps1` is a convenience launcher that runs migrations and starts all three services on Windows; pass `-SkipMigrations` to skip the migration step. Add `-Docker` to build and start the full stack instead with `docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build` (migrations run in the Compose `migrate` service). It is not required.
 
 For a local production console build, run `npm run build` and then `npm run start` from `frontend/`. The gateway requires the inference service for scoring, schema and batch routes; if it is offline those routes return `503`, while `/api/v1/ml/clusters` falls back to live tenant clusters. See [`command.md`](../command.md) for all dataset download, model training, artifact rebuild and evaluation commands.
 

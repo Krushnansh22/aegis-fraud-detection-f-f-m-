@@ -170,6 +170,20 @@ async def get_pipeline_health(auth: CurrentAuth):
             "algorithms": ["CycleDetection", "FanInFanOut", "ConduitBridges"],
             "experimental_for_performance_claims": True,
         },
+        "gnn_layer": {
+            "status": "OPERATIONAL" if settings.ENABLE_LIVE_GNN else "DISABLED",
+            "enabled": bool(settings.ENABLE_LIVE_GNN),
+            "model": "Hybrid GraphSAGE-GAT",
+            "deployment": "FEATURE_FLAGGED",
+            "validated_on_synthetic_only": True,
+            "reason": None if settings.ENABLE_LIVE_GNN else "ENABLE_LIVE_GNN=false",
+        },
+        "ja3_layer": {
+            "status": "OPERATIONAL" if settings.ENABLE_JA3_SIGNAL else "DISABLED",
+            "enabled": bool(settings.ENABLE_JA3_SIGNAL),
+            "trusted_proxy_only": True,
+            "reason": None if settings.ENABLE_JA3_SIGNAL else "ENABLE_JA3_SIGNAL=false",
+        },
         "threat_memory": {
             "status": "DEGRADED" if threat_store.degraded else "OPERATIONAL",
             "signatures_stored": len(threat_store.records),

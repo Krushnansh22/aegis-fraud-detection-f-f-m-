@@ -1,10 +1,14 @@
-# AEGIS local project launcher (Windows PowerShell)
-# Starts the ML inference service, API gateway and web console.
+# AEGIS project launcher (Windows PowerShell)
+# Runs the whole stack with Docker Compose, or starts the ML inference service,
+# API gateway and web console locally as separate processes.
+#
 # Usage:
-#   .\scripts\run.ps1
+#   .\scripts\run.ps1              # local: migrations + ML inference + gateway + console
+#   .\scripts\run.ps1 -Docker      # containerized: docker compose up -d --build
 #   .\scripts\run.ps1 -SkipMigrations
 
 param(
+    [switch]$Docker,
     [switch]$SkipMigrations
 )
 
@@ -15,16 +19,41 @@ $BackendEnv = Join-Path $RepoRoot "backend\.env"
 $FrontendEnv = Join-Path $RepoRoot "frontend\.env.local"
 $FrontendDir = Join-Path $RepoRoot "frontend"
 
-if (-not (Test-Path $VenvPython)) {
-    Write-Error "Missing Python at env\Scripts\python.exe. Create the environment first: uv venv env --python 3.12; uv pip install --python env\Scripts\python.exe --index-strategy unsafe-best-match -r requirements.txt"
-}
-
 if (-not (Test-Path $BackendEnv)) {
     Write-Error "Missing backend\.env. Copy backend\.env.example to backend\.env and configure it first."
 }
 
 if (-not (Test-Path $FrontendEnv)) {
     Write-Error "Missing frontend\.env.local. Copy frontend\.env.example to frontend\.env.local and configure it first."
+}
+
+if ($Docker) {
+    if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+        Write-Error "Docker is required for -Docker mode. Install Docker Desktop and retry."
+    }
+    Write-Host "Building and starting the full AEGIS stack with Docker Compose..." -ForegroundColor Cyan
+    Push-Location $RepoRoot
+    try {
+        & docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build
+        if ($LASTEXITCODE -ne 0) {
+            throw "docker compose failed with exit code $LASTEXITCODE"
+        }
+    } finally {
+        Pop-Location
+    }
+    Write-Host ""
+    Write-Host "AEGIS is starting in containers:" -ForegroundColor Green
+    Write-Host "  ML inference service:  http://127.0.0.1:8080/health"
+    Write-Host "  API gateway:           http://127.0.0.1:8000/docs"
+    Write-Host "  Web console:           http://127.0.0.1:3000"
+    Write-Host "Migrations run automatically in the compose migrate service." -ForegroundColor DarkGray
+    Write-Host "View logs: docker compose logs -f" -ForegroundColor Yellow
+    Write-Host "Stop:      docker compose down" -ForegroundColor Yellow
+    exit 0
+}
+
+if (-not (Test-Path $VenvPython)) {
+    Write-Error "Missing Python at env\Scripts\python.exe. Run .\scripts\setup_windows.ps1 first, or create the environment with: uv venv env --python 3.12; uv pip install --python env\Scripts\python.exe --index-strategy unsafe-best-match -r requirements.txt"
 }
 
 $UseUv = $null -ne (Get-Command uv -ErrorAction SilentlyContinue)

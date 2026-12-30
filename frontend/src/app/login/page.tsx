@@ -9,10 +9,14 @@ import { ThemeSwitcher } from "@/components/layout/ThemeSwitcher";
 import { writeAuthSession } from "@/hooks/useAuth";
 import { BASE_URL } from "@/lib/api";
 
+const ADMIN_PROTOTYPE_EMAIL = "admin@aegis.local";
+const ADMIN_PROTOTYPE_PASSWORD = "adminaegis1234";
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showAdminCredentials, setShowAdminCredentials] = useState(false);
   const [error, setError] = useState("");
   const [sessionNotice, setSessionNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -216,6 +220,39 @@ export default function LoginPage() {
               {loading ? "Signing in..." : "Sign in"}
             </Button>
           </form>
+
+          <div className="mt-6 rounded-xl border border-border bg-card px-3.5 py-3 text-xs">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-medium text-muted-foreground">
+                Prototype administrator
+              </span>
+              <button
+                type="button"
+                onMouseEnter={() => setShowAdminCredentials(true)}
+                onMouseLeave={() => setShowAdminCredentials(false)}
+                onFocus={() => setShowAdminCredentials(true)}
+                onBlur={() => setShowAdminCredentials(false)}
+                aria-expanded={showAdminCredentials}
+                aria-controls="prototype-admin-credentials"
+                className="cursor-help rounded-sm font-medium text-primary underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                View admin Credentials
+              </button>
+            </div>
+            <dl
+              id="prototype-admin-credentials"
+              className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-[11px] text-foreground"
+            >
+              <dt className="text-muted-foreground">Email</dt>
+              <dd className="truncate">
+                {showAdminCredentials ? ADMIN_PROTOTYPE_EMAIL : "••••••••••••••••••"}
+              </dd>
+              <dt className="text-muted-foreground">Password</dt>
+              <dd className="truncate">
+                {showAdminCredentials ? ADMIN_PROTOTYPE_PASSWORD : "••••••••••••"}
+              </dd>
+            </dl>
+          </div>
 
           <p className="mt-8 text-center text-xs leading-5 text-muted-foreground lg:text-left">
             Protected workspace. If you cannot sign in, contact your AEGIS administrator.

@@ -2,6 +2,8 @@
 
 All commands below are UV-oriented and run from the repository root. They assume the dedicated `env` virtual environment created from `requirements.txt`.
 
+For a fresh machine, `scripts/setup_windows.ps1` (Windows) or `scripts/setup_linux.sh` (Linux) runs the environment, dependency, env-file, migration, dataset download/verification and model-training steps in one command. The sections below show the same commands individually.
+
 > **Runtime compatibility:** `ml/registry.py` verifies artifact SHA-256 manifests and runtime compatibility. `.joblib` and `.pt` artifacts are marked `DEGRADED` when the active `scikit-learn` or `torch` major/minor version differs from the recorded manifest. Rebuild artifacts inside the current `env` environment so the registry reports `VERIFIED`.
 
 ## 1. Prepare the Python environment

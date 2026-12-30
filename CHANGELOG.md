@@ -6,6 +6,9 @@ All notable build changes are recorded here. The format follows a simple approac
 
 ### Added
 
+- `scripts/setup_windows.ps1` and `scripts/setup_linux.sh` one-command setup scripts covering environment creation, dependency installation, env-file preparation, migrations, administrator creation, dataset download/verification, dataset model training and registry model training/rebuild.
+- `-Docker` mode in `scripts/run.ps1` to build and start the complete stack with Docker Compose, including the Compose migration service.
+- `kaggle==2.2.6` direct dependency in `requirements.txt` so dataset download works from a fresh install.
 - `scripts/run.ps1` Windows launcher that runs migrations and starts the ML inference service, API gateway and web console.
 - Elliptic dataset entry in `configs/datasets.yaml` for uniform download and verification.
 - Account onboarding metadata (`account_age_days`, `kyc_status`, `is_new_account`) with migration `0015_account_onboarding_metadata`.
@@ -21,6 +24,7 @@ All notable build changes are recorded here. The format follows a simple approac
 
 ### Updated
 
+- `README.md`, `docs/operations.md` and `context.md` document the two-command setup-then-run workflow for Windows and Linux, including local and Docker modes.
 - Ingestion, graph import, unified ingestion and event producers persist and emit telemetry and onboarding metadata consistently.
 - Run commands in `README.md`, `docs/operations.md` and `context.md` now show independent backend and frontend startup, `--reload` local gateway development, production console build, and Compose invocation with both app env files.
 - Setup, migration, training and test instructions are UV-oriented (`uv venv`, `uv pip install`, `uv run --no-project --python ...`) across `README.md`, `docs/operations.md`, `context.md` and `command.md`.

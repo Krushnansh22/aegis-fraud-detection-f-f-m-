@@ -11,6 +11,7 @@ This file summarises the current repository state for contributors and AI agents
 - **Shared support:** `src/`, `ml/`, `scripts/`, `config/`, `configs/`, `tests/`, `docker/`, `docs/` remain at the repository root.
 - **Queueing:** Redis and Celery (`worker`, `beat`), optional streaming profile.
 - **Datasets:** `baf`, `ieee_cis`, `paysim`, `ibm_aml`, `elliptic` configured in `configs/datasets.yaml`.
+- **Setup and run:** `scripts/setup_windows.ps1` (Windows) and `scripts/setup_linux.sh` (Linux) perform the complete environment, dependency, env-file, migration, administrator, dataset download/verification and model training setup. `scripts/run.ps1` then launches the full project locally, or with `-Docker` via Docker Compose (`docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build`).
 - **Local profile:** SQLite + host-run services with UV-oriented `uvicorn`/`npm` commands, or `.\scripts\run.ps1` on Windows to run migrations and start all three services; Docker Compose is optional.
 
 ## Environment layout

@@ -164,7 +164,16 @@ def test_readme_has_standard_sections_and_valid_local_links():
     assert "cd frontend" in readme
     assert "npm run dev" in readme
     assert "docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build" in readme
+    assert "scripts\\setup_windows.ps1" in readme
+    assert "scripts/setup_linux.sh" in readme
+    assert "scripts\\run.ps1 -Docker" in readme
+    assert (ROOT / "scripts" / "setup_windows.ps1").is_file()
+    assert (ROOT / "scripts" / "setup_linux.sh").is_file()
+    assert (ROOT / "scripts" / "run.ps1").is_file()
     operations = _read("docs/operations.md")
+    assert "scripts\\setup_windows.ps1" in operations
+    assert "scripts/setup_linux.sh" in operations
+    assert "scripts\\run.ps1 -Docker" in operations
     assert "uvicorn app.main:app --app-dir backend" in operations
     assert "docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build" in operations
 

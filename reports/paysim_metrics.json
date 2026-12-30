@@ -1,6 +1,7 @@
 {
   "dataset": "paysim",
   "mode": "realtime",
+  "data_source": "raw_dataset",
   "best_model": "lightgbm",
   "models": {
     "logistic_regression": {
@@ -10,21 +11,21 @@
         "n_samples": 973173,
         "n_positives": 570,
         "positive_rate": 0.0005857129205187567,
-        "pr_auc": 0.0045435928634437045,
-        "roc_auc": 0.8988296779138766,
+        "pr_auc": 0.004588851050294995,
+        "roc_auc": 0.9008334723615886,
         "recall_at_1pct_fpr": 0.10701754385964912,
-        "precision_at_1000": 0.007,
-        "threshold": 0.010036870135190496,
-        "f1": 0.01797505502567865,
-        "precision": 0.010036870135190496,
-        "recall": 0.08596491228070176,
-        "brier": 0.0005836042568879873,
-        "ece": 0.0,
+        "precision_at_1000": 0.005,
+        "threshold": 0.05,
+        "f1": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "brier": 0.0005835369977515891,
+        "ece": 1.0842021724855044e-19,
         "confusion_matrix": {
-          "tn": 967770,
-          "fp": 4833,
-          "fn": 521,
-          "tp": 49
+          "tn": 972603,
+          "fp": 0,
+          "fn": 570,
+          "tp": 0
         },
         "calibration_curve": {
           "prob_true": [
@@ -35,21 +36,21 @@
           ]
         }
       },
-      "val_expected_cost": 12648.0,
+      "val_expected_cost": 8550.0,
       "test": {
         "n_samples": 955744,
         "n_positives": 4010,
         "positive_rate": 0.004195684199953125,
-        "pr_auc": 0.055504778704875066,
-        "roc_auc": 0.893910452996656,
-        "recall_at_1pct_fpr": 0.10798004987531172,
-        "precision_at_1000": 0.246,
+        "pr_auc": 0.05292240031944641,
+        "roc_auc": 0.8940135081017394,
+        "recall_at_1pct_fpr": 0.10623441396508729,
+        "precision_at_1000": 0.216,
         "threshold": 0.05,
         "f1": 0.0,
         "precision": 0.0,
         "recall": 0.0,
-        "brier": 0.0041671729980816115,
-        "ece": 0.003696444635108937,
+        "brier": 0.004166199267448219,
+        "ece": 0.0036863315305231776,
         "confusion_matrix": {
           "tn": 951734,
           "fp": 0,
@@ -61,7 +62,7 @@
             0.0042
           ],
           "prob_pred": [
-            0.0005
+            0.00051
           ]
         }
       },
@@ -87,15 +88,15 @@
         "roc_auc": 1.0,
         "recall_at_1pct_fpr": 1.0,
         "precision_at_1000": 0.57,
-        "threshold": 0.0,
-        "f1": 0.0011707401234206563,
-        "precision": 0.0005857129205187567,
+        "threshold": 0.05,
+        "f1": 1.0,
+        "precision": 1.0,
         "recall": 1.0,
         "brier": 0.0,
         "ece": 0.0,
         "confusion_matrix": {
-          "tn": 0,
-          "fp": 972603,
+          "tn": 972603,
+          "fp": 0,
           "fn": 0,
           "tp": 570
         },
@@ -110,40 +111,34 @@
           ]
         }
       },
-      "val_expected_cost": 972603.0,
+      "val_expected_cost": 0.0,
       "test": {
         "n_samples": 955744,
         "n_positives": 4010,
         "positive_rate": 0.004195684199953125,
-        "pr_auc": 0.9980119378058548,
-        "roc_auc": 0.999126655770931,
-        "recall_at_1pct_fpr": 0.9982543640897755,
+        "pr_auc": 0.9962740622858952,
+        "roc_auc": 0.998253836898737,
+        "recall_at_1pct_fpr": 0.9965087281795512,
         "precision_at_1000": 1.0,
         "threshold": 0.05,
-        "f1": 0.9988768251591165,
-        "precision": 0.9997501873594804,
-        "recall": 0.9980049875311721,
-        "brier": 1.3506831894403406e-05,
-        "ece": 1.4465820503963876e-05,
+        "f1": 0.9981266391907081,
+        "precision": 0.9997498123592694,
+        "recall": 0.9965087281795512,
+        "brier": 1.5694586487925376e-05,
+        "ece": 1.5691837199946866e-05,
         "confusion_matrix": {
           "tn": 951733,
           "fp": 1,
-          "fn": 8,
-          "tp": 4002
+          "fn": 14,
+          "tp": 3996
         },
         "calibration_curve": {
           "prob_true": [
             1e-05,
-            1.0,
-            1.0,
-            1.0,
             0.99975
           ],
           "prob_pred": [
             0.0,
-            0.10991,
-            0.21409,
-            0.30997,
             1.0
           ]
         }
@@ -151,7 +146,7 @@
       "artifact_path": "models\\paysim\\lightgbm.joblib"
     },
     "xgboost": {
-      "device": "cuda",
+      "device": "cpu",
       "best_params": {
         "n_estimators": 418,
         "learning_rate": 0.10985745201142037,
@@ -168,15 +163,15 @@
         "roc_auc": 1.0,
         "recall_at_1pct_fpr": 1.0,
         "precision_at_1000": 0.57,
-        "threshold": 0.0,
-        "f1": 0.0011707401234206563,
-        "precision": 0.0005857129205187567,
+        "threshold": 0.05,
+        "f1": 1.0,
+        "precision": 1.0,
         "recall": 1.0,
         "brier": 0.0,
         "ece": 0.0,
         "confusion_matrix": {
-          "tn": 0,
-          "fp": 972603,
+          "tn": 972603,
+          "fp": 0,
           "fn": 0,
           "tp": 570
         },
@@ -191,46 +186,34 @@
           ]
         }
       },
-      "val_expected_cost": 972603.0,
+      "val_expected_cost": 0.0,
       "test": {
         "n_samples": 955744,
         "n_positives": 4010,
         "positive_rate": 0.004195684199953125,
-        "pr_auc": 0.9957783856936158,
-        "roc_auc": 0.9978802992518703,
-        "recall_at_1pct_fpr": 0.9957605985037407,
+        "pr_auc": 0.9940400739203987,
+        "roc_auc": 0.9970074812967581,
+        "recall_at_1pct_fpr": 0.9940149625935162,
         "precision_at_1000": 1.0,
         "threshold": 0.05,
-        "f1": 0.9978757965762839,
+        "f1": 0.9969984992496248,
         "precision": 1.0,
-        "recall": 0.9957605985037407,
-        "brier": 1.9463141908661827e-05,
-        "ece": 2.0771651507582738e-05,
+        "recall": 0.9940149625935162,
+        "brier": 2.5111326882512473e-05,
+        "ece": 2.511132688251247e-05,
         "confusion_matrix": {
           "tn": 951734,
           "fp": 0,
-          "fn": 17,
-          "tp": 3993
+          "fn": 24,
+          "tp": 3986
         },
         "calibration_curve": {
           "prob_true": [
-            2e-05,
-            1.0,
-            1.0,
-            1.0,
-            1.0,
-            1.0,
-            1.0,
+            3e-05,
             1.0
           ],
           "prob_pred": [
             0.0,
-            0.23095,
-            0.39442,
-            0.42089,
-            0.56639,
-            0.68968,
-            0.84528,
             1.0
           ]
         }
@@ -241,63 +224,63 @@
   "shap_top_features": [
     {
       "feature": "full_drain_flag",
-      "mean_abs_shap": 0.518001
-    },
-    {
-      "feature": "oldbalanceOrg",
-      "mean_abs_shap": 0.042528
+      "mean_abs_shap": 0.518147
     },
     {
       "feature": "oldbalanceDest",
-      "mean_abs_shap": 0.042465
+      "mean_abs_shap": 0.056626
     },
     {
-      "feature": "orig_amt_to_prior_mean",
-      "mean_abs_shap": 0.033427
+      "feature": "oldbalanceOrg",
+      "mean_abs_shap": 0.046099
     },
     {
       "feature": "is_transfer_or_cashout",
-      "mean_abs_shap": 0.023922
+      "mean_abs_shap": 0.028183
     },
     {
-      "feature": "amount",
-      "mean_abs_shap": 0.016402
-    },
-    {
-      "feature": "type__te",
-      "mean_abs_shap": 0.008963
+      "feature": "orig_amt_to_prior_mean",
+      "mean_abs_shap": 0.024697
     },
     {
       "feature": "dest_prior_in_sum",
-      "mean_abs_shap": 0.007283
+      "mean_abs_shap": 0.011644
     },
     {
-      "feature": "dest_hours_since_last_in",
-      "mean_abs_shap": 0.007011
+      "feature": "type__te",
+      "mean_abs_shap": 0.008354
     },
     {
-      "feature": "hour_of_day",
-      "mean_abs_shap": 0.004723
+      "feature": "amount",
+      "mean_abs_shap": 0.006219
     },
     {
       "feature": "type__freq",
-      "mean_abs_shap": 0.001334
+      "mean_abs_shap": 0.005872
     },
     {
-      "feature": "amount_log1p",
-      "mean_abs_shap": 0.001218
+      "feature": "hour_of_day",
+      "mean_abs_shap": 0.002376
     },
     {
       "feature": "dest_prior_in_count",
-      "mean_abs_shap": 0.00047
+      "mean_abs_shap": 0.001565
     },
     {
-      "feature": "orig_prior_inbound_sum",
-      "mean_abs_shap": 0.000213
+      "feature": "dest_hours_since_last_in",
+      "mean_abs_shap": 0.001191
+    },
+    {
+      "feature": "amount_log1p",
+      "mean_abs_shap": 0.000813
     },
     {
       "feature": "pass_through_ratio",
-      "mean_abs_shap": 8.7e-05
+      "mean_abs_shap": 5.6e-05
+    },
+    {
+      "feature": "orig_prior_inbound_sum",
+      "mean_abs_shap": 0.0
     }
   ],
   "drift_top_features": [
@@ -373,27 +356,15 @@
     }
   ],
   "resources": {
-    "peak_rss_gb": 1.909,
+    "peak_rss_gb": 1.721,
     "peak_vram_gb": 0.0,
-    "cuda_available": true,
-    "device_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
-    "free_disk_gb": 59.19,
-    "cache_gb": 1.055,
-    "models_gb": 0.007
+    "cuda_available": false,
+    "device_name": "CPU",
+    "free_disk_gb": 97.61,
+    "cache_gb": 0.65,
+    "models_gb": 0.001
   },
-  "test_reevaluation": {
-    "date": "2026-12-11",
-    "split": "cache/paysim/replay_test.parquet",
-    "procedure": "Scored the existing artifacts on the held-out replay split at the deployed 0.05 threshold floor. Original validation metrics and training metadata are historical.",
-    "previous_reported_test_thresholds": {
-      "lightgbm": 0.0,
-      "xgboost": 0.0,
-      "logistic_regression": 0.010036870135190496
-    },
-    "artifact_sha256": {
-      "lightgbm": "8bd7b1b4bbe01fcaab84e93fe11807ae44508d8e3bd99c7683629bc9d2ea04de",
-      "xgboost": "e30fe5b3493a99c158171e7c2cc8041dc77f43a73f6f916921ab5f249547e478",
-      "logistic_regression": "78465197a6fde26933fcab40fb947dad2c81650b9e3c948e7ca32cfdda6dff7b"
-    }
-  }
+  "run_id": "9c01d7db6c674730b6fa76c70566ead1",
+  "git_commit": "09caae81cc704a1580477e091f00c877656b3e63",
+  "partial_run": false
 }

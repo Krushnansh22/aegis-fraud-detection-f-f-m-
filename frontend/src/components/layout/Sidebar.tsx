@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS, navItemsForRole, type NavGroup } from "@/lib/nav";
 import { AUTH_REFRESH_KEY, useAuth, clearAuthSession } from "@/hooks/useAuth";
+import { usePipelineHealth } from "@/hooks/api";
 import { roleLabel } from "@/lib/roles";
 
 interface SidebarProps {
@@ -20,26 +21,9 @@ interface SidebarProps {
 export function Sidebar({ onCloseMobile, collapsed = false, onToggleCollapse }: SidebarProps) {
   const pathname = usePathname();
   const auth = useAuth();
-  const [health, setHealth] = useState<{ status?: string; degraded_services?: string[] } | null>(null);
-  const [healthLoaded, setHealthLoaded] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    api
-      .get("/system/pipeline-health")
-      .then((res) => {
-        if (active) setHealth(res.data);
-      })
-      .catch(() => {
-        if (active) setHealth(null);
-      })
-      .finally(() => {
-        if (active) setHealthLoaded(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const healthQuery = usePipelineHealth();
+  const health = healthQuery.data ?? null;
+  const healthLoaded = !healthQuery.isLoading;
 
   const items = navItemsForRole(auth.role ?? auth.user?.role ?? null);
   const displayName = auth.user?.full_name || "Signed-in user";
