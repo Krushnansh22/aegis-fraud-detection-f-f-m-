@@ -13,19 +13,21 @@ Internet ──▶ caddy :80/:443 ──▶ /api/*, /health* ──▶ api :8000
 
 - A VM with 2 vCPU / 4 GB RAM / 40 GB disk (x86_64, Ubuntu 24.04). Works on any
   provider; DigitalOcean's $200 GitHub Student Pack credit covers ~8 months.
-- A DNS `A` record for your domain pointing at the VM's public IP (ports 80 and
-  443 reachable). Any domain works, including a free DuckDNS subdomain.
+- Optional: a domain with a DNS `A` record pointing at the VM's public IP
+  (ports 80 and 443 reachable). If you omit `--domain`, bootstrap automatically
+  uses a free `aegis.<your-ip>.sslip.io` hostname with a real Let's Encrypt
+  certificate — no domain purchase or DNS setup needed.
 
 ## First deploy (one command on the server)
 
 ```bash
 git clone https://github.com/Krushnansh22/aegis-fraud-detection-f-f-m-.git /opt/aegis
 cd /opt/aegis
-bash deploy/bootstrap.sh \
-  --domain aegis.example.com \
-  --email admin@example.com \
-  --password 'ChangeMeNow123'
+bash deploy/bootstrap.sh --password 'ChangeMeNow123'
 ```
+
+Add `--domain aegis.example.com` if you have your own domain; without it the
+public URL is `https://aegis.<server-ip>.sslip.io`.
 
 `bootstrap.sh` installs Docker, generates random secrets into `.env`, pulls the
 published GHCR images (or builds locally if none are published yet) and starts

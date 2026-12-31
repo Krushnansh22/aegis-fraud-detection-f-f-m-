@@ -80,12 +80,21 @@ cd "$APP_DIR"
 
 if [ ! -f .env ]; then
   if [ -z "$DOMAIN" ]; then
-    if [ -t 0 ]; then read -r -p "Public domain (e.g. aegis.example.com): " DOMAIN; else
-      echo "ERROR: --domain is required on first run" >&2; exit 1; fi
+    # No domain supplied: use free wildcard DNS that maps a hostname to this
+    # server's public IP (no signup, no DNS setup; Caddy still gets a real
+    # Let's Encrypt certificate). Example: aegis.203.0.113.10.sslip.io
+    PUBLIC_IP="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)"
+    if printf '%s' "$PUBLIC_IP" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'; then
+      DOMAIN="aegis.${PUBLIC_IP}.sslip.io"
+      echo "==> No --domain given; using free auto-DNS hostname: https://${DOMAIN}"
+    elif [ -t 0 ]; then
+      read -r -p "Public domain (e.g. aegis.example.com): " DOMAIN
+    else
+      echo "ERROR: --domain is required (could not auto-detect public IP)" >&2; exit 1
+    fi
   fi
   if [ -z "$ADMIN_EMAIL" ]; then
-    if [ -t 0 ]; then read -r -p "Admin email: " ADMIN_EMAIL; else
-      ADMIN_EMAIL="admin@aegis.local"; fi
+    ADMIN_EMAIL="admin@aegis.local"
   fi
   if [ -z "$ADMIN_PASSWORD" ]; then
     if [ -t 0 ]; then
