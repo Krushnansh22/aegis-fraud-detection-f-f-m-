@@ -96,55 +96,83 @@ def test_dockerfiles_share_lockfile_and_run_unprivileged():
     assert "COPY frontend" in web
     assert "npm ci --ignore-scripts" in web
 
+    # Model registry artifacts and reports are baked into the images so no
+    # host bind mounts are required at deploy time.
+    inference = _read("Dockerfile.inference")
+    assert "COPY ml/models" in inference
+    api = _read("docker/api/Dockerfile")
+    assert "COPY reports" in api
+    assert "COPY ml" in api
+    assert "entrypoint.sh" in api
+
 
 def test_compose_profiles_and_loopback_ports_are_safe():
     compose = _yaml("docker-compose.yml")
     services = compose["services"]
 
-    for name in ("redis", "ml-service", "migrate", "api", "worker", "beat", "web"):
+    # Core production stack started by a single `docker compose up -d`.
+    for name in ("caddy", "postgres", "redis", "ml-service", "api", "worker", "beat", "web"):
         assert name in services, f"missing core service: {name}"
-    assert "postgres" in services, "optional local PostgreSQL service should remain available"
-    assert services["postgres"].get("profiles"), "postgres must be profile-gated"
-    assert "local-db" in services["postgres"]["profiles"]
+        assert not services[name].get("profiles"), f"{name} must not be profile-gated"
+    assert "migrate" not in services, "migrations now run in the api entrypoint"
 
     web_build = services["web"]["build"]
     assert web_build["context"] == "."
     assert web_build["dockerfile"] == "docker/web/Dockerfile"
 
-    # Development services must not expose database/broker/API ports publicly.
-    for name in ("postgres", "redis", "ml-service", "api", "web"):
-        ports = services[name].get("ports", [])
-        assert ports, f"{name} should publish a local port"
-        assert all(str(p).startswith("127.0.0.1:") for p in ports), name
+    # Only Caddy publishes ports; everything else stays on the private network.
+    for name, service in services.items():
+        ports = service.get("ports", [])
+        if name == "caddy":
+            assert any(str(p).startswith("80:") for p in ports)
+            assert any(str(p).startswith("443:") for p in ports)
+        elif service.get("profiles"):
+            assert all(str(p).startswith("127.0.0.1:") for p in ports), name
+        else:
+            assert not ports, f"{name} must not publish host ports"
 
     # Optional backends stay behind explicit profiles.
-    for name in ("neo4j", "clickhouse", "redpanda", "prometheus", "ollama"):
+    for name in ("kafka-consumer", "neo4j", "clickhouse", "redpanda", "prometheus", "ollama"):
         assert services[name].get("profiles"), f"{name} must be profile-gated"
 
-    # Backend services load their own env file; Compose never interpolates
-    # backend secrets from a shared root .env.
-    for name in ("migrate", "api", "worker", "beat", "kafka-consumer"):
-        assert services[name].get("env_file") == ["backend/.env"], name
-        env = services[name].get("environment") or {}
-        for key in ("DATABASE_URL", "SECRET_KEY", "AEGIS_PII_MASK_SALT", "ENVIRONMENT", "DEBUG"):
-            assert key not in env, f"{name} must read {key} from backend/.env"
-        assert "postgres:5432" not in str(env), name
-        depends_on = services[name].get("depends_on") or {}
-        assert "postgres" not in depends_on, f"{name} must not depend on optional postgres"
-
+    # A single root .env feeds every backend service; internal wiring is
+    # injected by Compose, and secrets are required (fail fast if missing).
     compose_text = _read("docker-compose.yml")
-    assert "DATABASE_URL:?" not in compose_text
-    assert "SECRET_KEY:?" not in compose_text
-    assert "AEGIS_PII_MASK_SALT:?" not in compose_text
+    anchor = compose_text.split("x-backend-env: &backend-env", 1)[1].split("\nservices:", 1)[0]
+    for key in ("DATABASE_URL", "ML_SERVICE_URL", "REDIS_HOST", "SECRET_KEY", "AEGIS_PII_MASK_SALT"):
+        assert key in anchor, key
+    for name in ("api", "worker", "beat", "kafka-consumer"):
+        assert "env_file" not in services[name], name
+        env = services[name].get("environment") or {}
+        assert "DATABASE_URL" in env and "ML_SERVICE_URL" in env, name
+        if name != "kafka-consumer":
+            assert env.get("AEGIS_AUTO_MIGRATE") == ("true" if name == "api" else "false")
+    for receiver in ("postgres", "redis"):
+        assert "condition" in str(services["api"]["depends_on"][receiver])
+    assert services["worker"]["depends_on"]["api"]["condition"] == "service_healthy"
+    assert services["caddy"]["depends_on"]["web"]["condition"] == "service_healthy"
 
-    # Runtime model artifacts are mounted read-only where the gateway, worker
-    # and inference service consume them.
-    for name in ("api", "worker", "ml-service"):
-        volumes = services[name].get("volumes", [])
-        assert any("ml/models:/app/ml/models:ro" in str(v) for v in volumes), name
-    for name in ("api", "worker", "ml-service"):
-        volumes = services[name].get("volumes", [])
-        assert any("models:/app/models:ro" in str(v) for v in volumes), name
+    for required in ("SECRET_KEY:?", "AEGIS_PII_MASK_SALT:?", "DATABASE_URL:?", "DB_PASSWORD:?", "DOMAIN:?"):
+        assert required in _read("docker-compose.yml"), required
+
+    # No host bind mounts for model artifacts or reports.
+    for name in ("api", "worker", "ml-service", "web"):
+        for volume in services[name].get("volumes", []):
+            assert "ml/models" not in str(volume), name
+            assert "/models" not in str(volume), name
+            assert "reports" not in str(volume), name
+
+    # Deploy directory ships everything the single-command deploy needs.
+    for path in (
+        "deploy/Caddyfile",
+        "deploy/.env.example",
+        "deploy/bootstrap.sh",
+        "deploy/README.md",
+    ):
+        assert (ROOT / path).is_file(), path
+    caddy = _read("deploy/Caddyfile")
+    assert "reverse_proxy api:8000" in caddy
+    assert "reverse_proxy web:3000" in caddy
 
     assert not (ROOT / "docker-compose.timescale.yml").exists()
     assert "timescale" not in _read("docker-compose.yml").lower()
@@ -179,6 +207,21 @@ def test_ci_and_release_workflows_cover_required_checks():
     assert images == {"api", "kafka-consumer", "inference", "web"}
     assert "ghcr.io" in _read(".github/workflows/release.yml")
 
+    # Auto-deploy workflow builds/pushes images and restarts the droplet stack.
+    deploy = _yaml(".github/workflows/deploy.yml")
+    assert deploy["permissions"]["packages"] == "write"
+    deploy_on = deploy.get("on") or deploy.get(True)
+    assert set(deploy_on["push"]["branches"]) == {"main"}
+    deploy_images = {item["image"] for item in deploy["jobs"]["build"]["strategy"]["matrix"]["include"]}
+    assert deploy_images == {"api", "inference", "web"}
+    assert deploy["jobs"]["deploy"]["needs"] == "build"
+    assert "deploy" in deploy["jobs"]
+    deploy_text = _read(".github/workflows/deploy.yml")
+    assert "ghcr.io" in deploy_text
+    assert "docker compose pull" in deploy_text
+    assert "docker compose up -d" in deploy_text
+    assert "appleboy/ssh-action" in deploy_text
+
 
 def test_ignore_files_protect_secrets_data_and_build_artifacts():
     dockerignore = _read(".dockerignore")
@@ -192,8 +235,11 @@ def test_ignore_files_protect_secrets_data_and_build_artifacts():
         "frontend/.next/",
     ):
         assert entry in dockerignore
-    assert "ml/models/**/*.pt" in dockerignore
-    assert "ml/models/**/*.joblib" in dockerignore
+    # Registry models and reports must reach the image build context.
+    assert "ml/models/**/*.pt" not in dockerignore
+    assert "ml/models/**/*.joblib" not in dockerignore
+    assert "!ml/models/*.joblib" in dockerignore
+    assert "!reports/" in dockerignore
 
     gitignore = _read(".gitignore")
     for entry in (".env", "*.env.local", "*.db", "/models/", "data/raw/", "kaggle.json"):

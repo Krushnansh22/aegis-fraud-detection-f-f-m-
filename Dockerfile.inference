@@ -17,7 +17,8 @@ RUN useradd --system --create-home aegis
 
 COPY src/ ./src/
 COPY configs/ ./configs/
-RUN mkdir -p /app/models /app/cache /app/reports /app/ml/models && \
+COPY ml/models/ ./ml/models/
+RUN mkdir -p /app/models /app/cache /app/reports && \
     chown -R aegis:aegis /app
 
 USER aegis

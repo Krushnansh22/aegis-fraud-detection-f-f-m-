@@ -31,10 +31,14 @@ if ($Docker) {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
         Write-Error "Docker is required for -Docker mode. Install Docker Desktop and retry."
     }
+    if (-not (Test-Path (Join-Path $RepoRoot ".env"))) {
+        Copy-Item (Join-Path $RepoRoot "deploy\.env.example") (Join-Path $RepoRoot ".env")
+        Write-Error "Created .env from deploy\.env.example. Set DOMAIN, NEXT_PUBLIC_API_URL, ALLOWED_ORIGINS, SECRET_KEY, AEGIS_PII_MASK_SALT, DB_PASSWORD and DATABASE_URL, then rerun."
+    }
     Write-Host "Building and starting the full AEGIS stack with Docker Compose..." -ForegroundColor Cyan
     Push-Location $RepoRoot
     try {
-        & docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build
+        & docker compose up -d --build
         if ($LASTEXITCODE -ne 0) {
             throw "docker compose failed with exit code $LASTEXITCODE"
         }
@@ -43,10 +47,9 @@ if ($Docker) {
     }
     Write-Host ""
     Write-Host "AEGIS is starting in containers:" -ForegroundColor Green
-    Write-Host "  ML inference service:  http://127.0.0.1:8080/health"
-    Write-Host "  API gateway:           http://127.0.0.1:8000/docs"
     Write-Host "  Web console:           http://127.0.0.1:3000"
-    Write-Host "Migrations run automatically in the compose migrate service." -ForegroundColor DarkGray
+    Write-Host "  API gateway:           http://127.0.0.1:8000/docs"
+    Write-Host "Migrations and the initial admin are handled automatically by the API container." -ForegroundColor DarkGray
     Write-Host "View logs: docker compose logs -f" -ForegroundColor Yellow
     Write-Host "Stop:      docker compose down" -ForegroundColor Yellow
     exit 0

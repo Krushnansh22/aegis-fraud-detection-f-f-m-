@@ -23,7 +23,7 @@ AEGIS brings ingestion, scoring, graph exploration, case investigation, and audi
 - **Surface new-account fraud and onboarding risk** with KYC status, newly onboarded account filters, explainable risk drivers, and direct links to the two-hop graph, case workbench and graph-import comparison.
 - **Compare benchmarks** across datasets with PR-AUC, ROC-AUC, precision, recall, F1 and false-alert rate (FPR) read from populated report artifacts.
 - **Audit** analyst decisions with a tenant-scoped SHA-256 hash chain and optional Ed25519 signatures.
-- **Deploy with an external database** such as Supabase PostgreSQL through `DATABASE_URL`, with the bundled PostgreSQL container available only behind the optional `local-db` Compose profile.
+- **Deploy in one command** with the bundled Docker Compose stack (Caddy TLS proxy, PostgreSQL, Redis, gateway, worker/beat, inference, web) via `deploy/bootstrap.sh`, or point `DATABASE_URL` at an external PostgreSQL such as Supabase.
 
 ## Repository Structure
 
@@ -37,6 +37,7 @@ AEGIS brings ingestion, scoring, graph exploration, case investigation, and audi
 ├── configs/                 Dataset training configurations
 ├── data/                    Small sample CSVs (full datasets are not bundled)
 ├── docker/                  API, Kafka consumer, and web Dockerfiles
+├── deploy/                  Bootstrap script, Caddyfile, env example, deploy guide
 ├── docs/                    Architecture, API, and operations documentation
 ├── scripts/                 Setup, migration, verification, and evaluation helpers
 ├── tests/                   Deployment, consolidation, and security contract tests
@@ -176,7 +177,7 @@ On Windows, `.\scripts\run.ps1` runs migrations and starts the ML inference serv
 .\scripts\run.ps1 -Docker
 ```
 
-The `-Docker` mode runs `docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build`; migrations run in the Compose `migrate` service. On Linux, run `bash scripts/setup_linux.sh` for setup and use the Compose command directly or `pwsh ./scripts/run.ps1 -Docker` if PowerShell is installed.
+The `-Docker` mode runs `docker compose up -d --build` using a root `.env` (created from `deploy/.env.example` on first run); the API container applies migrations automatically. On Linux, run `bash scripts/setup_linux.sh` for setup and use the Compose command directly or `pwsh ./scripts/run.ps1 -Docker` if PowerShell is installed.
 
 - **Console:** `http://127.0.0.1:3000`
 - **API docs:** `http://127.0.0.1:8000/docs`
@@ -184,15 +185,24 @@ The `-Docker` mode runs `docker compose --env-file backend/.env --env-file front
 
 > **Service dependency:** The gateway requires the inference service for scoring, schema, and batch routes. If it is offline, those routes return `503`, while `/api/v1/ml/clusters` falls back to live tenant clusters.
 
-### Optional Container Profile
+### Production deployment (single Docker Compose command)
 
-`docker-compose.yml` provides Redis, ML inference, migration, API, worker/beat and web services, plus profiles for local PostgreSQL (`local-db`), graph, analytics, streaming, observability, and local AI. Backend services load `backend/.env` through `env_file`; the web build reads `frontend/.env.local` through Compose interpolation:
+`docker-compose.yml` is the full stack: Caddy (TLS reverse proxy on 80/443), PostgreSQL, Redis, ML inference, API gateway (runs migrations and creates the first admin on startup), worker/beat and web console. Optional Neo4j, ClickHouse, Redpanda/Kafka, Prometheus and Ollama stay behind profiles.
 
-```powershell
-docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build
+The whole deployment is configured by one root `.env` file. On a fresh server, `deploy/bootstrap.sh` installs Docker, generates secrets and starts everything:
+
+```bash
+bash deploy/bootstrap.sh --domain aegis.example.com --email admin@example.com --password 'ChangeMeNow123'
 ```
 
-The stack can target an external PostgreSQL service such as Supabase or the optional `local-db` container. The container stack requires a container runtime; see [`docs/operations.md`](docs/operations.md) for Supabase setup, environment configuration and persistent storage requirements.
+Locally or manually:
+
+```bash
+cp deploy/.env.example .env
+docker compose up -d --build
+```
+
+See [`deploy/README.md`](deploy/README.md) for GitHub Actions auto-deploy, and [`docs/operations.md`](docs/operations.md) for external PostgreSQL (Supabase) setup and persistent storage requirements.
 
 ## Investigation Pipeline
 

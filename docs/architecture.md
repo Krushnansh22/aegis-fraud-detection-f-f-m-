@@ -12,7 +12,7 @@ AEGIS is a local-first fraud investigation stack with three cooperating services
 
 The repository is split into independent application folders: `frontend/` owns the Next.js console and its browser-safe `frontend/.env.local`, while `backend/` owns the FastAPI gateway, migrations, server secrets and its `backend/.env`. Shared ML inference (`src/api`), training code (`src/`, `ml/`, `scripts/`) and configuration (`config/`, `configs/`) live alongside them at the repository root.
 
-SQLite is the default datastore, so the local profile runs without containers. For production, `DATABASE_URL` in `backend/.env` can point at an external PostgreSQL service such as Supabase (session pooler or direct connection with `ssl=require`); Docker Compose loads `backend/.env` through `env_file` and gates its bundled PostgreSQL container behind the optional `local-db` profile. Docker Compose also provides Redis, Neo4j, ClickHouse, Redpanda/Kafka, monitoring and Ollama when those services are available.
+SQLite is the default datastore, so the local profile runs without containers. For production, the Docker Compose stack in the repository root runs Caddy (TLS), the bundled PostgreSQL, Redis, the gateway, worker/beat, inference and the web console from a single root `.env`; `deploy/bootstrap.sh` provisions a server with one command. `DATABASE_URL` in that `.env` may instead point at an external PostgreSQL such as Supabase (session pooler or direct connection with `ssl=require`). Optional Neo4j, ClickHouse, Redpanda/Kafka, Prometheus and Ollama stay behind Compose profiles.
 
 ## Data flow
 

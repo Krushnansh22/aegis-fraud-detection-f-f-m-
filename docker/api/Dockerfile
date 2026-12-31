@@ -19,9 +19,13 @@ RUN pip install --no-cache-dir -r requirements.txt && \
 COPY backend /app
 COPY ml /app/ml
 COPY config /app/config
+COPY configs /app/configs
+COPY reports /app/reports
 COPY scripts /app/scripts
+COPY docker/api/entrypoint.sh /usr/local/bin/aegis-entrypoint
 
 RUN rm -rf /app/audit_anchors/* /app/uploads/* /app/*.db* && \
+    chmod +x /usr/local/bin/aegis-entrypoint && \
     useradd --create-home --uid 10001 aegis && \
     mkdir -p /app/audit_anchors /app/uploads && \
     chown -R aegis:aegis /app
@@ -32,4 +36,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS http://localhost:8000/health/live || exit 1
 
+ENTRYPOINT ["/usr/local/bin/aegis-entrypoint"]
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

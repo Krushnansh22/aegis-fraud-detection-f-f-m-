@@ -180,5 +180,5 @@ if [ "$DATASETS_TRAINED" -eq 1 ]; then
 fi
 
 printf '\nSetup complete.\n'
-printf 'Run with Docker Compose: docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build\n'
+printf 'Run with Docker Compose: cp deploy/.env.example .env && docker compose up -d --build (see deploy/README.md)\n'
 printf 'Run locally: start the services listed in README.md, or run pwsh ./scripts/run.ps1 if PowerShell is installed\n'

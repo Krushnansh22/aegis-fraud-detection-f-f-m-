@@ -35,7 +35,10 @@ frontend/out/
 data/*.csv
 data/*.zip
 data/*.parquet
-ml/models/**/*.pt
-ml/models/**/*.joblib
-reports/
 notebooks/
+
+# Registry-packaged model artifacts, reports and configs are baked into the
+# inference and gateway images so Compose needs no host bind mounts.
+!ml/models/*.pt
+!ml/models/*.joblib
+!reports/

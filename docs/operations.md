@@ -99,15 +99,28 @@ cd frontend
 npm run dev
 ```
 
-Only the gateway is needed for the backend API, and only the frontend is needed for the console; the ML inference service is required for scoring, schema and batch routes. `.\scripts\run.ps1` is a convenience launcher that runs migrations and starts all three services on Windows; pass `-SkipMigrations` to skip the migration step. Add `-Docker` to build and start the full stack instead with `docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build` (migrations run in the Compose `migrate` service). It is not required.
+Only the gateway is needed for the backend API, and only the frontend is needed for the console; the ML inference service is required for scoring, schema and batch routes. `.\scripts\run.ps1` is a convenience launcher that runs migrations and starts all three services on Windows; pass `-SkipMigrations` to skip the migration step. Add `-Docker` to build and start the full stack instead with `docker compose up -d --build` using a root `.env` (the API container applies migrations automatically). It is not required.
 
 For a local production console build, run `npm run build` and then `npm run start` from `frontend/`. The gateway requires the inference service for scoring, schema and batch routes; if it is offline those routes return `503`, while `/api/v1/ml/clusters` falls back to live tenant clusters. See [`command.md`](../command.md) for all dataset download, model training, artifact rebuild and evaluation commands.
 
-## Production database (Supabase PostgreSQL)
+## Production deployment (Docker Compose)
 
-AEGIS can use a managed PostgreSQL instance such as Supabase for the gateway, workers and migration job. Redis remains a separate service for Celery queues, rate limiting and optional caching, and Supabase only replaces PostgreSQL.
+A single `docker compose up -d` runs the full production stack: Caddy (automatic HTTPS on 80/443), PostgreSQL, Redis, ML inference, the API gateway, Celery worker/beat and the web console. All configuration lives in one root `.env` generated from `deploy/.env.example`; `deploy/bootstrap.sh` installs Docker, generates secrets, pulls the published GHCR images and starts everything. The API container applies database migrations and creates the initial administrator from `AEGIS_ADMIN_*` on startup. See [`deploy/README.md`](../deploy/README.md) for the server setup and GitHub Actions auto-deploy configuration.
 
-### 1. Create the database connection string
+Local/manual start from a checkout:
+
+```bash
+cp deploy/.env.example .env   # edit DOMAIN, secrets, admin credentials
+docker compose up -d --build
+```
+
+Optional add-ons remain profile-gated (`--profile streaming`, `analytics`, `graph`, `ai`, `observability`). Persistent volumes hold `postgres_data`, `redis_data`, `uploads_data`, `audit_anchors` and Caddy state; back up `audit_anchors` with the database because losing it breaks verification of previously recorded audit chains.
+
+### Optional: external PostgreSQL (Supabase)
+
+The bundled `postgres` container is the default. To use managed PostgreSQL instead, set `DATABASE_URL` in the root `.env` to a Supabase session-pooler or direct connection (never the transaction pooler unless `statement_cache_size: 0` is added in `backend/app/db/database.py`). Redis remains a container in the Compose stack.
+
+#### 1. Create the database connection string
 
 1. Create a Supabase project and open the database connection settings.
 2. Copy the **session pooler** or **direct** connection string (port `5432`). Do not use the transaction pooler for the default SQLAlchemy configuration; if a transaction pooler is required, add `statement_cache_size: 0` to the asyncpg `connect_args` in `backend/app/db/database.py` before switching.
@@ -117,60 +130,27 @@ AEGIS can use a managed PostgreSQL instance such as Supabase for the gateway, wo
 postgresql+asyncpg://<supabase-user>:<url-encoded-password>@<supabase-host>:5432/postgres?ssl=require
 ```
 
-### 2. Configure the backend `.env`
+### 2. Configure the root `.env`
 
-Create `backend/.env` from `backend/.env.example`. It is gitignored and must never be committed. Set at least the following production values:
+In the root `.env` used by Compose, set:
 
 ```dotenv
-ENVIRONMENT=production
-DEBUG=false
+DATABASE_URL=postgresql+asyncpg://<supabase-user>:<url-encoded-password>@<supabase-host>:5432/postgres?ssl=require
 SECRET_KEY=<unique value of at least 32 characters>
 AEGIS_PII_MASK_SALT=<unique salt>
 ALLOWED_ORIGINS=https://your-console-domain
-DATABASE_URL=postgresql+asyncpg://<supabase-user>:<url-encoded-password>@<supabase-host>:5432/postgres?ssl=require
+NEXT_PUBLIC_API_URL=https://your-console-domain
 ```
 
-`backend/.env.example` contains exactly these six server-side deployment variables. Compose supplies internal Redis, upload, ML-service and audit-anchor values, and the code derives Celery URLs from Redis defaults. Override `REDIS_HOST`, `REDIS_PORT`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`, `UPLOAD_DIR`, `ML_SERVICE_URL` or `ALLOWED_ORIGIN_REGEX` only when those services run outside the Compose defaults. `DB_USER`, `DB_PASSWORD` and `DB_NAME` are optional overrides for the bundled local PostgreSQL profile. Optionally configure `AUDIT_SIGNING_PRIVATE_KEY_PEM` or `AUDIT_SIGNING_KEY_PATH` for signed audit anchors.
+`NEXT_PUBLIC_*` values are inlined when Next.js builds, so rebuild the `web` image (`docker compose up -d --build web`) whenever `NEXT_PUBLIC_API_URL` changes.
 
-### 3. Configure and rebuild the console
+### 3. Start the stack
 
-Create `frontend/.env.local` from `frontend/.env.example` and set only the browser-facing values:
-
-```dotenv
-NEXT_PUBLIC_API_URL=https://your-api-domain
-NEXT_PUBLIC_DEMO_MODE=false
+```bash
+docker compose up -d --build
 ```
 
-`NEXT_PUBLIC_*` variables are inlined when Next.js builds. Rebuild the `web` Docker image (or rerun `npm --prefix frontend run build`) whenever `NEXT_PUBLIC_API_URL` changes so the browser does not keep calling an old API host.
-
-### 4. Initialise Supabase
-
-Run migrations with the Supabase URL, then create the first administrator with the same `DATABASE_URL` exported in the shell:
-
-```powershell
-uv run --no-project --python env\Scripts\python.exe scripts\migrate_database.py --database-url "<supabase-url>"
-$env:DATABASE_URL = "<supabase-url>"
-uv run --no-project --python env\Scripts\python.exe scripts\create_user.py --email <admin-email> --full-name "<name>" --org "<org>" --role ADMIN
-```
-
-The migration script applies every Alembic revision, including the account onboarding metadata columns. Confirm that `ALLOWED_ORIGINS` matches the console origin and that the API and console are both served over TLS.
-
-### 5. Start the stack with Compose
-
-Backend services (`migrate`, `api`, `worker`, `beat`, `kafka-consumer`) load `backend/.env` through `env_file` instead of a shared root `.env`. Pass both application env files to Compose so optional backend overrides and frontend build values are interpolated correctly. `migrate` runs before the API, workers and beat start:
-
-```powershell
-docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build
-```
-
-The bundled `postgres` service is optional and gated behind the `local-db` profile:
-
-```powershell
-# Local PostgreSQL container only when needed
-docker compose --profile local-db up -d postgres
-```
-
-When using that optional container, point `DATABASE_URL` at `postgresql+asyncpg://aegis:<password>@postgres:5432/aegis` (or `localhost:5432` for host-run scripts). The local container defaults to user `aegis`, database `aegis` and password `aegis_local_dev`; override them with `DB_USER`, `DB_PASSWORD` and `DB_NAME` if needed.
+The API container applies every Alembic migration on startup and creates the initial administrator from `AEGIS_ADMIN_EMAIL` / `AEGIS_ADMIN_PASSWORD` when that user does not exist yet. The bundled `postgres` container still starts but is unused when `DATABASE_URL` points at Supabase; remove it from `depends_on` only if you also want to stop it.
 
 ### Persistent storage
 
@@ -212,7 +192,7 @@ The benchmark datasets are archival or synthetic and are not live Indian UPI rec
 
 ## Optional distributed profile
 
-`docker-compose.yml` defines the base stack (Redis, ML inference, migration, API, worker/beat, web) and profiles for local PostgreSQL (`local-db`), graph (Neo4j), analytics (ClickHouse), streaming (Redpanda/Kafka consumer), observability (Prometheus) and AI (Ollama). The bundled `postgres` service is optional and profile-gated. These services are not required for the SQLite local profile.
+`docker-compose.yml` is the complete production stack: Caddy, PostgreSQL, Redis, ML inference, API gateway, worker/beat and web console, with optional profiles for graph (Neo4j), analytics (ClickHouse), streaming (Redpanda/Kafka consumer), observability (Prometheus) and AI (Ollama). The SQLite local profile needs none of these containers.
 
 ## Tests
 

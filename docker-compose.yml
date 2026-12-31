@@ -1,17 +1,95 @@
+# AEGIS full stack. One command:
+#   cp deploy/.env.example .env && $EDITOR .env
+#   docker compose up -d --build      # build locally
+#   docker compose pull && docker compose up -d   # use published GHCR images
+#
+# Core services (always started): caddy, postgres, redis, ml-service, api,
+# worker, beat, web. The API container applies migrations and bootstraps the
+# first admin (AEGIS_ADMIN_*) on startup. Optional backends stay behind
+# profiles (streaming, analytics, graph, observability, ai).
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  DEBUG: ${DEBUG:-false}
+  SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env (openssl rand -hex 32)}
+  AEGIS_PII_MASK_SALT: ${AEGIS_PII_MASK_SALT:?set AEGIS_PII_MASK_SALT in .env}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+  # Defaults to the bundled postgres service; override in .env for Supabase etc.
+  DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  EXECUTION_BACKEND: ${EXECUTION_BACKEND:-celery}
+  ALLOWED_ORIGIN_REGEX: ${ALLOWED_ORIGIN_REGEX:-}
+  AUDIT_ANCHOR_PATH: /app/audit_anchors
+  UPLOAD_DIR: /app/uploads
+  ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:8080}
+  UNIFIED_INGESTION_ENABLED: ${UNIFIED_INGESTION_ENABLED:-false}
+  EVENT_OUTBOX_ENABLED: ${EVENT_OUTBOX_ENABLED:-false}
+  EVENT_OUTBOX_CONSUMER_ENABLED: ${EVENT_OUTBOX_CONSUMER_ENABLED:-false}
+  EVENT_OUTBOX_WORKER_ENABLED: ${EVENT_OUTBOX_WORKER_ENABLED:-false}
+  EVENT_OUTBOX_TRANSACTION_ENABLED: ${EVENT_OUTBOX_TRANSACTION_ENABLED:-false}
+  XRPL_CONTINUOUS_EVENTS_ENABLED: ${XRPL_CONTINUOUS_EVENTS_ENABLED:-false}
+  MULE_MONITORING_ENABLED: ${MULE_MONITORING_ENABLED:-false}
+  SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-false}
+  CONTINUOUS_ML_ENABLED: ${CONTINUOUS_ML_ENABLED:-false}
+  LIVE_MONITORING_ENABLED: ${LIVE_MONITORING_ENABLED:-false}
+  NEO4J_PROJECTION_ENABLED: ${NEO4J_PROJECTION_ENABLED:-false}
+  NEO4J_GRAPH_READS_ENABLED: ${NEO4J_GRAPH_READS_ENABLED:-false}
+  NEO4J_URI: ${NEO4J_URI:-bolt://neo4j:7687}
+  NEO4J_USER: ${NEO4J_USER:-neo4j}
+  NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
+  CLICKHOUSE_ENABLED: ${CLICKHOUSE_ENABLED:-false}
+  CLICKHOUSE_READS_ENABLED: ${CLICKHOUSE_READS_ENABLED:-false}
+  CLICKHOUSE_URL: ${CLICKHOUSE_URL:-http://clickhouse:8123}
+  CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-aegis_analytics}
+  CLICKHOUSE_USER: ${CLICKHOUSE_USER:-aegis}
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+  KAFKA_ENABLED: ${KAFKA_ENABLED:-false}
+  KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-redpanda:29092}
+  KAFKA_TOPIC_EVENTS: ${KAFKA_TOPIC_EVENTS:-aegis.events.v1}
+  KAFKA_CONSUMER_ENABLED: ${KAFKA_CONSUMER_ENABLED:-false}
+  KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:-aegis-event-consumers}
+  KAFKA_CONSUMER_TOPIC: ${KAFKA_CONSUMER_TOPIC:-}
+  KAFKA_CONSUMER_ORG_ID: ${KAFKA_CONSUMER_ORG_ID:-}
+  LLM_PROVIDER: ${LLM_PROVIDER:-none}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+  LLM_MODEL: ${LLM_MODEL:-llama3}
+
 services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: aegis_caddy
+    restart: unless-stopped
+    mem_limit: 128m
+    stop_grace_period: 15s
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks:
+      - aegis_network
+
   postgres:
     image: pgvector/pgvector:pg16
     container_name: aegis_postgres
-    profiles: ["local-db"]
     restart: unless-stopped
     mem_limit: 1g
     stop_grace_period: 30s
     environment:
       POSTGRES_USER: ${DB_USER:-aegis}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-aegis_local_dev}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       POSTGRES_DB: ${DB_NAME:-aegis}
-    ports:
-      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -29,8 +107,6 @@ services:
     mem_limit: 256m
     stop_grace_period: 15s
     command: ["redis-server", "--appendonly", "yes"]
-    ports:
-      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -42,6 +118,7 @@ services:
       - aegis_network
 
   ml-service:
+    image: ${AEGIS_IMAGE_PREFIX:-ghcr.io/krushnansh22}/aegis-inference:${AEGIS_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile.inference
@@ -55,30 +132,11 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-    ports:
-      - "127.0.0.1:8080:8080"
-    volumes:
-      - ./ml/models:/app/ml/models:ro
-      - ./models:/app/models:ro
-      - ./cache:/app/cache:ro
-    networks:
-      - aegis_network
-
-  migrate:
-    build:
-      context: .
-      dockerfile: docker/api/Dockerfile
-    container_name: aegis_migrate
-    command: ["python", "scripts/migrate_database.py", "--target", "head"]
-    env_file:
-      - backend/.env
-    restart: "no"
-    healthcheck:
-      disable: true
     networks:
       - aegis_network
 
   api:
+    image: ${AEGIS_IMAGE_PREFIX:-ghcr.io/krushnansh22}/aegis-api:${AEGIS_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/api/Dockerfile
@@ -86,60 +144,21 @@ services:
     restart: unless-stopped
     mem_limit: 1g
     stop_grace_period: 30s
-    ports:
-      - "127.0.0.1:8000:8000"
-    env_file:
-      - backend/.env
     environment:
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      EXECUTION_BACKEND: ${EXECUTION_BACKEND:-celery}
-      ALLOWED_ORIGIN_REGEX: ${ALLOWED_ORIGIN_REGEX:-}
-      AUDIT_ANCHOR_PATH: /app/audit_anchors
-      UPLOAD_DIR: /app/uploads
-      ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:8080}
-      # Optional features (all off by default; see docs/operations.md)
-      UNIFIED_INGESTION_ENABLED: ${UNIFIED_INGESTION_ENABLED:-false}
-      EVENT_OUTBOX_ENABLED: ${EVENT_OUTBOX_ENABLED:-false}
-      EVENT_OUTBOX_CONSUMER_ENABLED: ${EVENT_OUTBOX_CONSUMER_ENABLED:-false}
-      EVENT_OUTBOX_WORKER_ENABLED: ${EVENT_OUTBOX_WORKER_ENABLED:-false}
-      EVENT_OUTBOX_TRANSACTION_ENABLED: ${EVENT_OUTBOX_TRANSACTION_ENABLED:-false}
-      XRPL_CONTINUOUS_EVENTS_ENABLED: ${XRPL_CONTINUOUS_EVENTS_ENABLED:-false}
-      MULE_MONITORING_ENABLED: ${MULE_MONITORING_ENABLED:-false}
-      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-false}
-      CONTINUOUS_ML_ENABLED: ${CONTINUOUS_ML_ENABLED:-false}
-      LIVE_MONITORING_ENABLED: ${LIVE_MONITORING_ENABLED:-false}
-      NEO4J_PROJECTION_ENABLED: ${NEO4J_PROJECTION_ENABLED:-false}
-      NEO4J_GRAPH_READS_ENABLED: ${NEO4J_GRAPH_READS_ENABLED:-false}
-      NEO4J_URI: ${NEO4J_URI:-bolt://neo4j:7687}
-      NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
-      CLICKHOUSE_ENABLED: ${CLICKHOUSE_ENABLED:-false}
-      CLICKHOUSE_READS_ENABLED: ${CLICKHOUSE_READS_ENABLED:-false}
-      CLICKHOUSE_URL: ${CLICKHOUSE_URL:-http://clickhouse:8123}
-      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-aegis_analytics}
-      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-aegis}
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
-      KAFKA_ENABLED: ${KAFKA_ENABLED:-false}
-      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-redpanda:29092}
-      KAFKA_TOPIC_EVENTS: ${KAFKA_TOPIC_EVENTS:-aegis.events.v1}
-      KAFKA_CONSUMER_ENABLED: ${KAFKA_CONSUMER_ENABLED:-false}
-      KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:-aegis-event-consumers}
-      KAFKA_CONSUMER_TOPIC: ${KAFKA_CONSUMER_TOPIC:-}
-      KAFKA_CONSUMER_ORG_ID: ${KAFKA_CONSUMER_ORG_ID:-}
-      LLM_PROVIDER: ${LLM_PROVIDER:-none}
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
-      LLM_MODEL: ${LLM_MODEL:-llama3}
+      <<: *backend-env
+      AEGIS_AUTO_MIGRATE: "true"
+      AEGIS_ADMIN_EMAIL: ${AEGIS_ADMIN_EMAIL:-}
+      AEGIS_ADMIN_PASSWORD: ${AEGIS_ADMIN_PASSWORD:-}
+      AEGIS_ADMIN_FULL_NAME: ${AEGIS_ADMIN_FULL_NAME:-Lead Investigator}
+      AEGIS_ADMIN_ORG: ${AEGIS_ADMIN_ORG:-Financial Intelligence Unit}
     volumes:
       - audit_anchors:/app/audit_anchors
       - uploads_data:/app/uploads
-      - ./ml/models:/app/ml/models:ro
-      - ./models:/app/models:ro
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
       ml-service:
         condition: service_started
     healthcheck:
@@ -147,11 +166,12 @@ services:
       interval: 20s
       timeout: 5s
       retries: 5
-      start_period: 25s
+      start_period: 30s
     networks:
       - aegis_network
 
   worker:
+    image: ${AEGIS_IMAGE_PREFIX:-ghcr.io/krushnansh22}/aegis-api:${AEGIS_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/api/Dockerfile
@@ -160,54 +180,19 @@ services:
     mem_limit: 1g
     stop_grace_period: 60s
     command: ["celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
-    env_file:
-      - backend/.env
     environment:
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      EXECUTION_BACKEND: celery
-      AUDIT_ANCHOR_PATH: /app/audit_anchors
-      UPLOAD_DIR: /app/uploads
-      ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:8080}
-      # Optional feature flags consumed by the worker/outbox consumer/simulator.
-      UNIFIED_INGESTION_ENABLED: ${UNIFIED_INGESTION_ENABLED:-false}
-      EVENT_OUTBOX_ENABLED: ${EVENT_OUTBOX_ENABLED:-false}
-      EVENT_OUTBOX_CONSUMER_ENABLED: ${EVENT_OUTBOX_CONSUMER_ENABLED:-false}
-      EVENT_OUTBOX_WORKER_ENABLED: ${EVENT_OUTBOX_WORKER_ENABLED:-false}
-      EVENT_OUTBOX_TRANSACTION_ENABLED: ${EVENT_OUTBOX_TRANSACTION_ENABLED:-false}
-      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-false}
-      CONTINUOUS_ML_ENABLED: ${CONTINUOUS_ML_ENABLED:-false}
-      CONTINUOUS_ML_ALERT_ENABLED: ${CONTINUOUS_ML_ALERT_ENABLED:-false}
-      CONTINUOUS_ML_DEEP_ENABLED: ${CONTINUOUS_ML_DEEP_ENABLED:-false}
-      XRPL_CONTINUOUS_EVENTS_ENABLED: ${XRPL_CONTINUOUS_EVENTS_ENABLED:-false}
-      MULE_MONITORING_ENABLED: ${MULE_MONITORING_ENABLED:-false}
-      NEO4J_PROJECTION_ENABLED: ${NEO4J_PROJECTION_ENABLED:-false}
-      NEO4J_URI: ${NEO4J_URI:-bolt://neo4j:7687}
-      NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
-      CLICKHOUSE_ENABLED: ${CLICKHOUSE_ENABLED:-false}
-      CLICKHOUSE_URL: ${CLICKHOUSE_URL:-http://clickhouse:8123}
-      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-aegis_analytics}
-      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-aegis}
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
-      KAFKA_ENABLED: ${KAFKA_ENABLED:-false}
-      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-redpanda:29092}
-      KAFKA_TOPIC_EVENTS: ${KAFKA_TOPIC_EVENTS:-aegis.events.v1}
-      KAFKA_CONSUMER_ENABLED: ${KAFKA_CONSUMER_ENABLED:-false}
-      KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:-aegis-event-consumers}
-      KAFKA_CONSUMER_TOPIC: ${KAFKA_CONSUMER_TOPIC:-}
-      KAFKA_CONSUMER_ORG_ID: ${KAFKA_CONSUMER_ORG_ID:-}
-      LIVE_MONITORING_ENABLED: ${LIVE_MONITORING_ENABLED:-false}
+      <<: *backend-env
+      AEGIS_AUTO_MIGRATE: "false"
     volumes:
       - audit_anchors:/app/audit_anchors
       - uploads_data:/app/uploads
-      - ./ml/models:/app/ml/models:ro
-      - ./models:/app/models:ro
     depends_on:
+      api:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.worker.celery_app inspect ping -d celery@$$(hostname) --timeout=5 | grep -q pong"]
       interval: 30s
@@ -218,6 +203,7 @@ services:
       - aegis_network
 
   beat:
+    image: ${AEGIS_IMAGE_PREFIX:-ghcr.io/krushnansh22}/aegis-api:${AEGIS_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/api/Dockerfile
@@ -226,22 +212,17 @@ services:
     mem_limit: 256m
     stop_grace_period: 20s
     command: ["celery", "-A", "app.worker.celery_app", "beat", "--loglevel=info"]
-    env_file:
-      - backend/.env
     environment:
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      EXECUTION_BACKEND: celery
-      UNIFIED_INGESTION_ENABLED: ${UNIFIED_INGESTION_ENABLED:-false}
-      EVENT_OUTBOX_ENABLED: ${EVENT_OUTBOX_ENABLED:-false}
-      EVENT_OUTBOX_CONSUMER_ENABLED: ${EVENT_OUTBOX_CONSUMER_ENABLED:-false}
-      EVENT_OUTBOX_WORKER_ENABLED: ${EVENT_OUTBOX_WORKER_ENABLED:-false}
-      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-false}
+      <<: *backend-env
+      AEGIS_AUTO_MIGRATE: "false"
+    volumes:
+      - audit_anchors:/app/audit_anchors
+      - uploads_data:/app/uploads
     depends_on:
+      api:
+        condition: service_healthy
       redis:
         condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
     healthcheck:
       test:
         [
@@ -257,76 +238,20 @@ services:
     networks:
       - aegis_network
 
-  kafka-consumer:
-    build:
-      context: .
-      dockerfile: docker/api/Dockerfile.kafka
-    container_name: aegis_kafka_consumer
-    profiles: ["streaming", "full-streaming"]
-    restart: unless-stopped
-    mem_limit: 512m
-    stop_grace_period: 30s
-    command: ["python", "scripts/kafka_consumer.py"]
-    env_file:
-      - backend/.env
-    environment:
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      EXECUTION_BACKEND: celery
-      AUDIT_ANCHOR_PATH: /app/audit_anchors
-      UPLOAD_DIR: /app/uploads
-      ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:8080}
-      UNIFIED_INGESTION_ENABLED: ${UNIFIED_INGESTION_ENABLED:-false}
-      EVENT_OUTBOX_ENABLED: ${EVENT_OUTBOX_ENABLED:-true}
-      EVENT_OUTBOX_CONSUMER_ENABLED: ${EVENT_OUTBOX_CONSUMER_ENABLED:-false}
-      REDIS_FEATURES_ENABLED: ${REDIS_FEATURES_ENABLED:-false}
-      REDIS_FEATURES_READS_ENABLED: ${REDIS_FEATURES_READS_ENABLED:-false}
-      NEO4J_PROJECTION_ENABLED: ${NEO4J_PROJECTION_ENABLED:-false}
-      NEO4J_URI: ${NEO4J_URI:-bolt://neo4j:7687}
-      NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
-      CLICKHOUSE_ENABLED: ${CLICKHOUSE_ENABLED:-false}
-      CLICKHOUSE_URL: ${CLICKHOUSE_URL:-http://clickhouse:8123}
-      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-aegis_analytics}
-      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-aegis}
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
-      MULE_MONITORING_ENABLED: ${MULE_MONITORING_ENABLED:-false}
-      CONTINUOUS_ML_ENABLED: ${CONTINUOUS_ML_ENABLED:-false}
-      KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
-      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-redpanda:29092}
-      KAFKA_TOPIC_EVENTS: ${KAFKA_TOPIC_EVENTS:-aegis.events.v1}
-      KAFKA_CONSUMER_ENABLED: ${KAFKA_CONSUMER_ENABLED:-true}
-      KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:-aegis-event-consumers}
-      KAFKA_CONSUMER_TOPIC: ${KAFKA_CONSUMER_TOPIC:-}
-      KAFKA_CONSUMER_ORG_ID: ${KAFKA_CONSUMER_ORG_ID:-}
-    volumes:
-      - audit_anchors:/app/audit_anchors
-      - uploads_data:/app/uploads
-      - ./ml/models:/app/ml/models:ro
-      - ./models:/app/models:ro
-    depends_on:
-      redis:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-    networks:
-      - aegis_network
-
   web:
+    image: ${AEGIS_IMAGE_PREFIX:-ghcr.io/krushnansh22}/aegis-web:${AEGIS_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/web/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
         NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-false}
     container_name: aegis_web
     restart: unless-stopped
     mem_limit: 512m
     stop_grace_period: 20s
-    ports:
-      - "127.0.0.1:3000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
       NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-false}
     depends_on:
       api:
@@ -337,6 +262,44 @@ services:
       timeout: 5s
       retries: 5
       start_period: 25s
+    networks:
+      - aegis_network
+
+  # ---------------------------------------------------------------------------
+  # Optional services (never started by default). Start a profile explicitly:
+  #   docker compose --profile streaming up -d redpanda kafka-consumer
+  #   docker compose --profile analytics up -d neo4j clickhouse
+  #   docker compose --profile ai up -d ollama
+  # Credentials below are local-only placeholders; override via .env.
+  # ---------------------------------------------------------------------------
+
+  kafka-consumer:
+    image: ${AEGIS_IMAGE_PREFIX:-ghcr.io/krushnansh22}/aegis-kafka-consumer:${AEGIS_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile.kafka
+    container_name: aegis_kafka_consumer
+    profiles: ["streaming", "full-streaming"]
+    restart: unless-stopped
+    mem_limit: 512m
+    stop_grace_period: 30s
+    command: ["python", "scripts/kafka_consumer.py"]
+    environment:
+      <<: *backend-env
+      AEGIS_AUTO_MIGRATE: "false"
+      EVENT_OUTBOX_ENABLED: ${EVENT_OUTBOX_ENABLED:-true}
+      REDIS_FEATURES_ENABLED: ${REDIS_FEATURES_ENABLED:-false}
+      REDIS_FEATURES_READS_ENABLED: ${REDIS_FEATURES_READS_ENABLED:-false}
+      KAFKA_ENABLED: "true"
+      KAFKA_CONSUMER_ENABLED: "true"
+    volumes:
+      - audit_anchors:/app/audit_anchors
+      - uploads_data:/app/uploads
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - aegis_network
 
@@ -361,29 +324,17 @@ services:
     networks:
       - aegis_network
 
-  # ---------------------------------------------------------------------------
-  # Optional analytics/graph/streaming backends (v3 Phase 4/5/7).
-  # Never started by default; the 16 GB laptop profile does not include them.
-  # Start only the profile you need, e.g.:
-  #   docker compose --profile analytics up -d neo4j clickhouse
-  #   docker compose --profile streaming up -d redpanda
-  # Credentials below are local-only placeholders; override via environment.
-  # ---------------------------------------------------------------------------
   neo4j:
     image: neo4j:5.26-community
     container_name: aegis_neo4j
     profiles: ["analytics", "graph"]
     restart: unless-stopped
-    # Neo4j 5 JVM heap 512m + page cache 512m + container overhead needs >1g.
     mem_limit: 1536m
     stop_grace_period: 30s
     ports:
       - "127.0.0.1:7687:7687"
       - "127.0.0.1:7474:7474"
     environment:
-      # Local-only placeholder for the loopback-bound optional graph profile.
-      # Staging/production must override NEO4J_PASSWORD. Do NOT add an
-      # NEO4J_PASSWORD env var here: Neo4j treats NEO4J_* as config settings.
       NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-aegis_local_neo4j_pw}
       NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP_MAX:-512m}
       NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE:-512m}
@@ -411,8 +362,6 @@ services:
     environment:
       CLICKHOUSE_DB: ${CLICKHOUSE_DATABASE:-aegis_analytics}
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-aegis}
-      # Local-only placeholder for the loopback-bound optional analytics profile.
-      # Staging/production must override CLICKHOUSE_PASSWORD.
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-aegis_local_ch_pw}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
     volumes:
@@ -487,6 +436,8 @@ volumes:
   redis_data:
   audit_anchors:
   uploads_data:
+  caddy_data:
+  caddy_config:
   neo4j_data:
   clickhouse_data:
   redpanda_data:

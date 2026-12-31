@@ -163,7 +163,9 @@ def test_readme_has_standard_sections_and_valid_local_links():
     assert "uvicorn app.main:app --app-dir backend" in readme
     assert "cd frontend" in readme
     assert "npm run dev" in readme
-    assert "docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build" in readme
+    assert "docker compose up -d --build" in readme
+    assert "bash deploy/bootstrap.sh" in readme
+    assert "deploy/.env.example" in readme
     assert "scripts\\setup_windows.ps1" in readme
     assert "scripts/setup_linux.sh" in readme
     assert "scripts\\run.ps1 -Docker" in readme
@@ -175,7 +177,8 @@ def test_readme_has_standard_sections_and_valid_local_links():
     assert "scripts/setup_linux.sh" in operations
     assert "scripts\\run.ps1 -Docker" in operations
     assert "uvicorn app.main:app --app-dir backend" in operations
-    assert "docker compose --env-file backend/.env --env-file frontend/.env.local up -d --build" in operations
+    assert "docker compose up -d --build" in operations
+    assert "deploy/bootstrap.sh" in operations
 
     # Level-0 workflow diagram must exist and show the core data path.
     assert "```mermaid" in readme
