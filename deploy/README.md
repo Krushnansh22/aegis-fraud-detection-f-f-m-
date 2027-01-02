@@ -13,6 +13,8 @@ Internet ──▶ caddy :80/:443 ──▶ /api/*, /health* ──▶ api :8000
 
 - A VM with 2 vCPU / 4 GB RAM / 40 GB disk (x86_64, Ubuntu 24.04). Works on any
   provider; DigitalOcean's $200 GitHub Student Pack credit covers ~8 months.
+  Ready-made templates: [`aws/`](aws/README.md) (CloudFormation) and
+  [`azure/`](azure/README.md) (ARM template).
 - Optional: a domain with a DNS `A` record pointing at the VM's public IP
   (ports 80 and 443 reachable). If you omit `--domain`, bootstrap automatically
   uses a free `aegis.<your-ip>.sslip.io` hostname with a real Let's Encrypt

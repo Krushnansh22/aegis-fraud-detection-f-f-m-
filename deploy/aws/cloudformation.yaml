@@ -1,0 +1,143 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  AEGIS single-server deployment: Ubuntu 24.04 EC2 instance with Elastic IP,
+  Docker pre-installed and the repository cloned to /opt/aegis. Uses the
+  account's default VPC.
+
+Parameters:
+  KeyName:
+    Type: String
+    Default: ""
+    Description: EC2 key pair name for SSH. Leave empty to connect via SSM Session Manager instead.
+  SshCidr:
+    Type: String
+    Default: 0.0.0.0/0
+    Description: CIDR allowed to reach SSH port 22 (restrict to your IP for safety; ignored if using SSM only).
+  RepoUrl:
+    Type: String
+    Default: https://github.com/Krushnansh22/aegis-fraud-detection-f-f-m-.git
+    Description: Git repository URL cloned to /opt/aegis.
+  InstanceType:
+    Type: String
+    Default: t3.medium
+    AllowedValues:
+      - t3.medium
+      - t3.large
+      - m5.large
+    Description: 4 GB RAM (t3.medium) is the minimum for the full stack.
+  VolumeSize:
+    Type: Number
+    Default: 30
+    MinValue: 20
+    MaxValue: 200
+    Description: Root EBS volume size in GB.
+  UbuntuAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Description: Ubuntu 24.04 LTS AMI SSM parameter (do not change unless you know what you are doing).
+
+Conditions:
+  HasKey: !Not [!Equals [!Ref KeyName, ""]]
+
+Resources:
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref InstanceRole
+
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: AEGIS web (80/443) and SSH (22)
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: !Ref SshCidr
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+
+  EC2Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref UbuntuAmiId
+      InstanceType: !Ref InstanceType
+      KeyName: !If [HasKey, !Ref KeyName, !Ref AWS::NoValue]
+      IamInstanceProfile: !Ref InstanceProfile
+      SecurityGroupIds:
+        - !Ref SecurityGroup
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs:
+            VolumeSize: !Ref VolumeSize
+            VolumeType: gp3
+            Encrypted: true
+            DeleteOnTermination: true
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -y
+          apt-get install -y --no-install-recommends git curl ca-certificates
+          if ! command -v docker >/dev/null 2>&1; then
+            curl -fsSL https://get.docker.com | sh
+          fi
+          systemctl enable --now docker
+          usermod -aG docker ubuntu
+          if [ ! -d /opt/aegis/.git ]; then
+            mkdir -p /opt/aegis
+            git clone --depth 1 ${RepoUrl} /opt/aegis
+          fi
+          chown -R ubuntu:ubuntu /opt/aegis
+      Tags:
+        - Key: Name
+          Value: aegis-server
+
+  ElasticIP:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+
+  ElasticIPAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt ElasticIP.AllocationId
+      InstanceId: !Ref EC2Instance
+
+Outputs:
+  PublicIp:
+    Description: Stable public IPv4 (Elastic IP)
+    Value: !Ref ElasticIP
+
+  ConsoleUrl:
+    Description: Public HTTPS URL (openssl/sslip.io auto-DNS + Caddy TLS)
+    Value: !Sub https://aegis.${ElasticIP.PublicIp}.sslip.io
+
+  SshCommand:
+    Description: SSH command (when KeyName was supplied; replace key path and host)
+    Value: ssh -i <your-key.pem> ubuntu@<PublicIp>
+
+  NextSteps:
+    Description: Command to run on the server after connecting
+    Value: cd /opt/aegis && bash deploy/bootstrap.sh --password '<admin-password-min-12-chars>'

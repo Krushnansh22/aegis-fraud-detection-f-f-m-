@@ -52,6 +52,8 @@ if [ "$(id -u)" -ne 0 ]; then
 else
   SUDO=""
 fi
+RUN_USER="${SUDO_USER:-$USER}"
+RUN_GROUP="$(id -gn "$RUN_USER" 2>/dev/null || echo "$RUN_USER")"
 
 echo "==> Installing base packages"
 if command -v apt-get >/dev/null 2>&1; then
@@ -71,10 +73,11 @@ DOCKER="$SUDO docker"
 
 echo "==> Fetching AEGIS into $APP_DIR"
 if [ -d "$APP_DIR/.git" ]; then
-  $SUDO git -C "$APP_DIR" pull --ff-only
+  git -C "$APP_DIR" pull --ff-only
 else
   $SUDO mkdir -p "$APP_DIR"
-  $SUDO git clone --depth 1 "$REPO_URL" "$APP_DIR"
+  $SUDO chown "$RUN_USER:$RUN_GROUP" "$APP_DIR" 2>/dev/null || true
+  git clone --depth 1 "$REPO_URL" "$APP_DIR"
 fi
 cd "$APP_DIR"
 
@@ -142,6 +145,7 @@ for key, value in values.items():
 Path(".env.tmp").write_text("\n".join(lines) + "\n")
 PY
   $SUDO mv .env.tmp .env
+  $SUDO chown "$RUN_USER:$RUN_GROUP" .env 2>/dev/null || true
   $SUDO chmod 600 .env
 else
   echo "==> Keeping existing .env"
